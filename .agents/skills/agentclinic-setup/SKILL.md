@@ -29,8 +29,14 @@ less than 20 GB free. If they already have ds4's model file, use `--use-file mod
 uv run ac setup SETUP [SETUP...]
 ```
 
-Downloads can take a long time; run it in the background and report when it finishes. It is safe to run again:
-finished parts are skipped.
+Downloads can take a long time, longer than most shell commands may last. Run it detached and watch the log:
+
+```bash
+mkdir -p .cache/logs && nohup uv run ac setup SETUP > .cache/logs/setup.log 2>&1 &
+tail -5 .cache/logs/setup.log
+```
+
+It is safe to run again: finished parts are skipped.
 
 ## 4. Smoke test each setup
 
@@ -42,11 +48,8 @@ curl -s http://127.0.0.1:PORT/v1/models
 uv run ac server stop
 ```
 
-Then a real run is the best test (a few minutes for Mellum, up to 30 for Bonsai):
-
-```bash
-uv run ac run SETUP
-```
+Then a real run is the best test (a few minutes for Mellum, up to 30 for Bonsai). Start it as the
+`agentclinic-run` skill says, detached, and check on it with `uv run ac status`.
 
 Read `results/SETUP/ARM/p2/RUN/stages/2-design.txt`: its first line is `MODEL: PROVIDER MODEL_ID LEVEL` and must
 name the setup's model. Report the run's stage times and whether `check.json` says the phase is done.

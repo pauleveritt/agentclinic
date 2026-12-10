@@ -162,3 +162,19 @@ def test_an_accepted_finish_is_not_retried(tmp_path, stub_checks):
     stages, _ = _run(pi, tmp_path, [2])
     assert not stages[-1]["finish_retried"]
     assert len(stages[-1]["prompts"]) == 1
+
+
+def test_status_shows_the_run_in_progress_stage_by_stage(tmp_path, monkeypatch):
+    from agentclinic import config, server, status
+
+    monkeypatch.setattr(server, "running", lambda: None)
+    monkeypatch.setattr(status, "ROOT", tmp_path)
+    stages = tmp_path / "mellum-q8-llamacpp" / "ext" / "p2" / "20261209-120000" / "stages"
+    stages.mkdir(parents=True)
+    (stages / "2-design.txt").write_text("PROMPT: x\nDONE in 44s, 20 model replies, 4771 output tokens\n")
+    (stages / "2-plan.txt").write_text("PROMPT: y\n[    12s] read 'specs/roadmap.md'\n")
+    text = status.status(tmp_path)
+    assert "In progress: mellum-q8-llamacpp/ext/p2/20261209-120000" in text
+    assert "DONE in 44s" in text
+    assert "running: [    12s] read 'specs/roadmap.md'" in text
+    assert config.RESULTS  # the real results folder is untouched

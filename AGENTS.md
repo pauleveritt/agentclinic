@@ -14,9 +14,9 @@ This repo runs a local-model coding-agent shootout. Read [README.md](README.md) 
 - `starter/`: the AgentClinic app at its Phase 2 start, with the workshop's Pi extensions and skill. Treat it as
   the subject of the experiment: changing it changes every result.
 - `results/`: saved runs. Never edit a run's files by hand; recompute with `ac metrics` or `ac check`.
-- `.agents/skills/`: the `agentclinic-setup` and `agentclinic-analyze` skills (Agent Skills format). Use them for
-  setting up and for reading results. `.claude/skills/` holds symlinks to them for Claude Code; edit the
-  originals.
+- `.agents/skills/`: the `agentclinic-setup`, `agentclinic-run` and `agentclinic-analyze` skills (Agent Skills
+  format), for setting up, running evals and reading results. `.claude/skills/` and `.junie/skills/` hold
+  symlinks to them for Claude Code and Junie; edit the originals.
 - `.cache/`, `.pi-home/`, `work/`: generated, gitignored.
 
 ## Rules
@@ -26,6 +26,8 @@ This repo runs a local-model coding-agent shootout. Read [README.md](README.md) 
   `docs/decisions.md`, and don't mix runs from before and after in one table.
 - Keep results publishable: session files and logs are scrubbed of the home directory by `run.scrub`. Don't add
   anything to `results/` that hasn't gone through it.
+- Runs and downloads outlast most agents' shell timeouts. Start `ac setup`, `ac run` and `ac batch` detached
+  (`nohup ... > .cache/logs/NAME.log 2>&1 &`) and check on them with `uv run ac status`.
 - Model servers use a lot of memory. Only one runs at a time; `ac server stop` before starting anything else.
 
 ## Checks

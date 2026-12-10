@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("doctor", help="check this machine and which setups are ready")
+    sub.add_parser("status", help="the running server and run, stage by stage, and the latest results")
 
     p = sub.add_parser("setup", help="install engines and model files, write the isolated Pi home")
     _setup_arg(p, many=True)
@@ -94,6 +95,12 @@ def dispatch(args: argparse.Namespace) -> int:
         from .doctor import doctor
 
         return doctor()
+
+    if args.cmd == "status":
+        from .status import status
+
+        print(status())
+        return 0
 
     if args.cmd == "setup":
         from .install import setup

@@ -25,25 +25,14 @@ The two arms are Pi with no workshop extensions (`noext`, plain prompts) and Pi 
 extensions (`ext`, `/skill:` prompts); [docs/decisions.md](docs/decisions.md) says why each setup runs the arm
 it does.
 
-## Quick start
+## Quick Start - Agent
 
-You need an Apple Silicon Mac (64 GB or more for the Qwen4 setups; 32 GB is enough for Mellum and Bonsai),
-[uv](https://docs.astral.sh/uv/), Node 22 or newer, and git. [just](https://just.systems) is optional.
-
-```bash
-git clone https://github.com/pauleveritt/agentclinic && cd agentclinic
-just install                          # uv sync + npm ci (installs the pinned Pi)
-uv run ac doctor                      # what this Mac has, which setups are ready
-uv run ac setup mellum-q8-llamacpp    # download the server and model files, write .pi-home
-uv run ac run mellum-q8-llamacpp      # one Phase 2 run, a few minutes on an M5 Max
-uv run ac table                       # the results table
-```
-
-Coding agents can do this for you. Two skills in [`.agents/skills/`](.agents/skills/), in the
-[Agent Skills](https://agentskills.io) format, are found by Claude Code (through `.claude/skills/`), Codex, Pi
-and other agents that read `.agents/skills/`: `agentclinic-setup` walks through `doctor`, `setup` and a smoke
-test, and `agentclinic-analyze` reads the results. An agent without skill support can be pointed at the
-`SKILL.md` files directly.
+Coding agents can do all of this. Three skills in [`.agents/skills/`](.agents/skills/), in the
+[Agent Skills](https://agentskills.io) format, cover it: `agentclinic-setup` (check the Mac, download, smoke
+test), `agentclinic-run` (start runs and batches detached, check on them with `ac status`) and
+`agentclinic-analyze` (read the results). Codex and Pi read `.agents/skills/`; `.claude/skills/` and
+`.junie/skills/` hold symlinks for Claude Code and Junie. Any agent also gets [AGENTS.md](AGENTS.md), and one
+without skill support can be pointed at the `SKILL.md` files.
 
 ## Runs
 
