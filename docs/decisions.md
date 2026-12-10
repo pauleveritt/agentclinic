@@ -50,6 +50,9 @@ change one, say so when you publish numbers.
 | Isolated home | `PI_CODING_AGENT_DIR=.pi-home` | A global `enabledModels` or a stale `models-store.json` once made Pi use the wrong model. The run's own settings are the only ones read |
 | Providers | Explicit entries in `.pi-home/models.json` from each setup's `[pi]` tables, not Pi's built-in llama.cpp discovery | Discovery only lists models a router has loaded and caches them. The entries copy what discovery generated (Qwen4, Mellum), ds4's documented client settings, and Bonsai-demo's `bonsai.ts` |
 | Model check | Before every prompt the driver asks Pi for its model and stops if it is not the setup's | The wrong-model run above |
+| Skills | Only Superpowers' skills and the starter's `fastapi-testing` (`--no-skills` plus explicit `--skill` folders); the list is saved as `skills` in `meta.json` | Pi also reads `~/.agents/skills/`, which `PI_CODING_AGENT_DIR` does not isolate. A test run offered the model four unrelated skills from the author's machine. The pre-harness runs had the same exposure |
+| Git identity | Each work folder sets `user.name agentclinic` and `user.email agentclinic@example.invalid` | Otherwise the model's commits carry the runner's global git identity, and bundles are published |
+| Final snapshot | Files the model left uncommitted are committed on a separate branch, `agentclinic-final`, before bundling | The finish step marks the roadmap without committing it; `ac check` re-grades from the snapshot. `agentclinic-run` keeps only the model's own commits |
 | Thinking level | `medium` for every setup | The middle setting each template supports. ds4 ignores `reasoning_effort` for Qwen4, so on ds4 Qwen4 thinks at its default |
 | Thinking format | Qwen4 and Mellum on llama.cpp `qwen-chat-template`; Bonsai `chat-template` with `enable_thinking`, `reasoning_effort` and `preserve_thinking`; ds4 `deepseek` | What each server's template expects |
 | Max tokens | 16,384 per reply (Bonsai 32,768) | Long enough for a plan; Bonsai's thinking needs more room |
@@ -67,7 +70,7 @@ change one, say so when you publish numbers.
 | Medians | Tables show medians and run counts | Two runs of one setup have differed by 1.7x |
 | Order | Batches rotate order each round and reverse every other round | The first run of a session is up to 25% faster |
 | Cool-down | 300 s between runs by default | Lets the machine shed some heat; does not fully reset it |
-| Privacy | Session files and logs are saved with the home directory replaced by `~` | Results are meant to be published |
+| Privacy | Session files, logs and stage output are saved with the home directory replaced by `~` and the login name by `user` | Results are meant to be published; `ls -l` output in a session shows the login name |
 
 ## Known gaps
 

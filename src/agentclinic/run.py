@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import getpass
 import hashlib
 import json
 import platform
+import re
 import shutil
 import subprocess
 import time
@@ -70,20 +72,18 @@ def prepare(work: Path, setup: Setup, arm: str) -> str:
         shutil.copytree(SUPERPOWERS, work / ".pi" / "git" / "github.com" / "obra" / "superpowers", symlinks=True)
     subprocess.run(["uv", "sync", "--frozen", "-q"], cwd=work, check=True, env=work_env())
     _git(work, "init", "-q", "-b", "dev")
+    # The model's own commits use this too, so bundles carry no one's name or email.
+    _git(work, "config", "user.name", GIT_IDENTITY[0])
+    _git(work, "config", "user.email", GIT_IDENTITY[1])
     _git(work, "add", "-A")
-    _git(
-        work,
-        "-c",
-        "user.name=agentclinic",
-        "-c",
-        "user.email=agentclinic@example.invalid",
-        "commit",
-        "-q",
-        "-m",
-        "AgentClinic starter: Phase 1 done",
-    )
+    _git(work, "commit", "-q", "-m", "AgentClinic starter: Phase 1 done")
     _git(work, "switch", "-q", "-c", "agentclinic-run")
     return _git(work, "rev-parse", "HEAD")
+
+
+def run_skills(work: Path) -> list[Path]:
+    """The skill folders a run loads: the pinned Superpowers and the starter's own skills, nothing global."""
+    return [work / ".pi" / "git" / "github.com" / "obra" / "superpowers" / "skills", work / ".pi" / "skills"]
 
 
 def kill_leftovers(work: Path) -> list[str]:
@@ -104,7 +104,22 @@ def kill_leftovers(work: Path) -> list[str]:
 
 
 def scrub(text: str) -> str:
-    return text.replace(str(ROOT), "<agentclinic>").replace(str(Path.home()), "~")
+    """Remove what identifies the machine's owner: home paths, and the login name (e.g. in `ls -l` output)."""
+    text = text.replace(str(ROOT), "<agentclinic>").replace(str(Path.home()), "~")
+    return re.sub(rf"\b{re.escape(getpass.getuser())}\b", "user", text)
+
+
+GIT_IDENTITY = ("agentclinic", "agentclinic@example.invalid")
+
+
+def snapshot(work: Path) -> bool:
+    """Commit whatever the model left uncommitted on a separate branch, so the bundle holds the final state."""
+    if not _git(work, "status", "--porcelain"):
+        return False
+    _git(work, "switch", "-q", "-c", "agentclinic-final")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-q", "-m", "agentclinic: files left uncommitted at the end of the run")
+    return True
 
 
 def _stage(pi: Pi, text: str, out_dir: Path, name: str, timeout: float) -> StageResult:
@@ -222,7 +237,16 @@ def run_once(
     meta["server"] = {"argv": [scrub(a) for a in state["argv"]], "ready_seconds": state.get("ready_seconds")}
     session_id = f"{setup.name}-{arm}-{mode}-{run_id}"
     # Raw RPC events stay with the work folder (large, and the session file holds the same conversation).
-    pi = Pi(work, session_id, setup.provider, setup.model_id, events=work.with_name(work.name + ".events.jsonl"))
+    pi = Pi(
+        work,
+        session_id,
+        setup.provider,
+        setup.model_id,
+        events=work.with_name(work.name + ".events.jsonl"),
+        skills=run_skills(work),
+    )
+    with (out_dir / "pi-check.txt").open("w") as out:
+        meta["skills"] = pi.loaded_skills(out)
     meta["started"] = time.time()
     stages: list[dict] = []
     checks: list[dict] = []
@@ -247,6 +271,10 @@ def run_once(
     session = out_dir / "session.jsonl"
     session.write_text(scrub(sessions[0].read_text()) if sessions else "")
     server_log.write_text(scrub(server_log.read_text(errors="replace")))
+    for f in [*stage_dir.glob("*.txt"), out_dir / "pi-check.txt"]:
+        if f.exists():
+            f.write_text(scrub(f.read_text(errors="replace")))
+    meta["snapshot"] = snapshot(work)
     _git(work, "bundle", "create", str(out_dir / "work.bundle"), "--all")
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     (out_dir / "check.json").write_text(json.dumps(checks, indent=2) + "\n")

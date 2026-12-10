@@ -66,7 +66,8 @@ A phase is **done** when the roadmap marks it, the tests pass, and every test fi
 | `stages/PHASE-STAGE.txt` | The driver's output: tools called, errors, the last reply; follow-ups get their own files |
 | `metrics.json` | See [metrics.md](metrics.md) |
 | `check.json` | The phase checks |
-| `work.bundle` | The work tree's commits; `git clone -b agentclinic-run work.bundle` to look at the code |
+| `pi-check.txt` | The skills Pi offered the model, listed before the first prompt |
+| `work.bundle` | The work tree's commits: `agentclinic-run` is the model's own, and `agentclinic-final` (when present) adds what it left uncommitted. `git clone -b agentclinic-final work.bundle` to look at the final state |
 
 `ac metrics RUN-DIR` recomputes `metrics.json`; `ac check RUN-DIR` grades the bundle again.
 

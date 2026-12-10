@@ -178,3 +178,39 @@ def test_status_shows_the_run_in_progress_stage_by_stage(tmp_path, monkeypatch):
     assert "DONE in 44s" in text
     assert "running: [    12s] read 'specs/roadmap.md'" in text
     assert config.RESULTS  # the real results folder is untouched
+
+
+def test_scrub_removes_home_and_login_name():
+    import getpass
+
+    me = getpass.getuser()
+    text = f"{Path.home()}/x and drwxr-xr-x 3 {me}  staff  96 .pi"
+    clean = run.scrub(text)
+    assert str(Path.home()) not in clean and f" {me} " not in clean
+    assert clean.startswith("~/x") and " user  staff" in clean
+
+
+def test_snapshot_keeps_uncommitted_files_on_their_own_branch(tmp_path):
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
+
+    git("init", "-q", "-b", "agentclinic-run")
+    git("config", "user.name", "t")
+    git("config", "user.email", "t@example.invalid")
+    (tmp_path / "a.txt").write_text("a")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a")
+    assert not run.snapshot(tmp_path)
+    (tmp_path / "roadmap.md").write_text("done")
+    assert run.snapshot(tmp_path)
+    assert "roadmap.md" in git("show", "--stat", "agentclinic-final")
+    assert "roadmap.md" not in git("ls-tree", "-r", "--name-only", "agentclinic-run")
+
+
+def test_runs_load_only_superpowers_and_starter_skills(tmp_path):
+    assert [p.relative_to(tmp_path).as_posix() for p in run.run_skills(tmp_path)] == [
+        ".pi/git/github.com/obra/superpowers/skills",
+        ".pi/skills",
+    ]

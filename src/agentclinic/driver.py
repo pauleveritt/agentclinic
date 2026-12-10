@@ -46,12 +46,25 @@ class StageResult:
 
 
 class Pi:
-    def __init__(self, work: Path, session_id: str, provider: str, model_id: str, events: Path) -> None:
+    def __init__(
+        self,
+        work: Path,
+        session_id: str,
+        provider: str,
+        model_id: str,
+        events: Path,
+        skills: list[Path] | None = None,
+    ) -> None:
         self.work, self.session_id, self.provider, self.model_id = work, session_id, provider, model_id
         self.events = events
+        # Only these skill folders load. Without --no-skills Pi also reads ~/.agents/skills, so results would
+        # depend on what each person has installed.
+        self.skills = skills
 
     def _open(self) -> subprocess.Popen:
         cmd = [str(PI_BIN), "--approve", "--mode", "rpc", "--session-id", self.session_id]
+        if self.skills is not None:
+            cmd += ["--no-skills"] + [arg for path in self.skills for arg in ("--skill", str(path))]
         return subprocess.Popen(
             cmd,
             cwd=self.work,
@@ -108,6 +121,20 @@ class Pi:
             proc.wait(timeout=20)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+    def loaded_skills(self, out: IO[str]) -> list[str]:
+        """The skills Pi offers the model in this work folder, by name."""
+        proc = self._open()
+        try:
+            stream = self._records(proc, out)
+            self._send(proc, {"id": "commands", "type": "get_commands"})
+            for r in stream:
+                if r.get("id") == "commands":
+                    names = [c["name"] for c in r["data"]["commands"]]
+                    return sorted(n.removeprefix("skill:") for n in names if n.startswith("skill:"))
+            raise RuntimeError("Pi exited before listing its commands")
+        finally:
+            self._close(proc)
 
     def state(self, out: IO[str]) -> dict:
         proc = self._open()

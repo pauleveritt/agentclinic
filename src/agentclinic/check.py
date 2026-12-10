@@ -99,14 +99,14 @@ def check_phase(work: Path, phase: int, new_docs: list[str], start_commit: str |
 
 
 def regrade(run_dir: Path) -> list[dict]:
-    """Grade a saved run again from its work bundle (committed work only; uncommitted files were not saved)."""
+    """Grade a saved run again from its work bundle, including what the model left uncommitted."""
     import tempfile
 
     meta = json.loads((run_dir / "meta.json").read_text())
     before = json.loads((run_dir / "check.json").read_text())
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
-        subprocess.run(
-            ["git", "clone", "-q", "-b", "agentclinic-run", str(run_dir / "work.bundle"), str(work)], check=True
-        )
+        # agentclinic-final, when present, adds what the model left uncommitted (often the roadmap mark).
+        branch = "agentclinic-final" if meta.get("snapshot") else "agentclinic-run"
+        subprocess.run(["git", "clone", "-q", "-b", branch, str(run_dir / "work.bundle"), str(work)], check=True)
         return [check_phase(work, c["phase"], c["design"] + c["plan"], meta["start_commit"]).to_dict() for c in before]
