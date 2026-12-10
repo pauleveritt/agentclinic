@@ -28,6 +28,31 @@ The two arms are Pi with no workshop extensions (`noext`, plain prompts) and Pi 
 extensions (`ext`, `/skill:` prompts); [docs/decisions.md](docs/decisions.md) says why each setup runs the arm
 it does.
 
+### Streaming from the SSD
+
+`qwen4-ds4-ssd` asks what Qwen4 is like on a Mac with far less memory. ds4 keeps about 11 GiB resident: the
+weights outside the experts (5.4 GiB), the KV cache for an 80K context (2.2 GiB), working buffers, and a small
+cache of 350 experts. The other experts, about 17 GiB, are read from the SSD as tokens need them.
+
+It uses the same model file as `qwen4-ds4`, so setting up either sets up both:
+
+```bash
+uv run ac setup qwen4-ds4-ssd
+# or, if you already have ds4's Qwen4 file:
+uv run ac setup qwen4-ds4-ssd --use-file model=~/ds4/gguf/Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf
+```
+
+**Memory locking is automatic.** On a large Mac, macOS would keep the whole model file in its file cache and
+nothing would come from the SSD. So the server is started with ds4's `--simulate-used-memory`, which locks memory
+before the model loads. `ac` works out how much from your Mac's RAM, leaving 38 GiB for macOS, Pi, ds4 and the
+file cache on every machine: 90 GB on a 128 GB Mac, 26 GB on a 64 GB Mac, and no lock at all on a Mac with 38 GB
+or less, which is already the small machine being simulated. `uv run ac server start qwen4-ds4-ssd --dry-run`
+shows the value. The lock ends when the server stops.
+
+Expect about a third of the resident speed: roughly 21 tokens/s against 57, and 11 to 21 minutes for Phase 2.
+A real 16 GB Mac, with even less file cache, would be slower still. Close other memory-hungry apps before a run:
+with 90 GB locked, the rest of the Mac has 38 GiB.
+
 ## Quick Start - Agent
 
 Coding agents can do this for you. Open this repo in your coding agent and use these prompts, one at a time.
