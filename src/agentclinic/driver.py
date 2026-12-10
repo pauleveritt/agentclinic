@@ -131,7 +131,9 @@ class Pi:
             for r in stream:
                 if r.get("id") == "commands":
                     names = [c["name"] for c in r["data"]["commands"]]
-                    return sorted(n.removeprefix("skill:") for n in names if n.startswith("skill:"))
+                    skills = sorted(n.removeprefix("skill:") for n in names if n.startswith("skill:"))
+                    print("SKILLS:", ", ".join(skills), file=out, flush=True)
+                    return skills
             raise RuntimeError("Pi exited before listing its commands")
         finally:
             self._close(proc)

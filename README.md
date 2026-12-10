@@ -12,13 +12,13 @@ prompts. Nothing outside the repo is read or changed: Pi runs with its own home 
 
 ## Setups
 
-| Setup | Model | Server | Downloads | Arm |
-|---|---|---|---|---|
-| `qwen4-llamacpp` | Qwen4 35B-A3B, UD-Q8_K_XL | llama.cpp b12977, 1-token MTP drafting | 58 GB | no extensions |
-| `mellum-q8-llamacpp` | Mellum 2.1 12B-A2.5B Thinking, Q8_0 | llama.cpp b12977, 1-token MTP drafting | 15 GB | extensions |
-| `qwen4-ds4` | Qwen4 35B-A3B, ds4's Q4_K routed experts | [ds4](https://github.com/antirez/ds4), MTP | 66 GB | no extensions |
-| `qwen4-ds4-ssd` | the same, streaming experts from SSD (~11 GiB resident) | ds4 | (same file) | no extensions |
-| `bonsai-prism` | Ternary Bonsai 2.5 27B, PQ2_0 + MTP head | PrismML llama.cpp fork | 8 GB | no extensions |
+| Setup                | Model                                                   | Server                                     | Downloads   | Arm           |
+|----------------------|---------------------------------------------------------|--------------------------------------------|-------------|---------------|
+| `qwen4-llamacpp`     | Qwen4 35B-A3B, UD-Q8_K_XL                               | llama.cpp b12977, 1-token MTP drafting     | 58 GB       | no extensions |
+| `mellum-q8-llamacpp` | Mellum 2.1 12B-A2.5B Thinking, Q8_0                     | llama.cpp b12977, 1-token MTP drafting     | 15 GB       | extensions    |
+| `qwen4-ds4`          | Qwen4 35B-A3B, ds4's Q4_K routed experts                | [ds4](https://github.com/antirez/ds4), MTP | 66 GB       | no extensions |
+| `qwen4-ds4-ssd`      | the same, streaming experts from SSD (~11 GiB resident) | ds4                                        | (same file) | no extensions |
+| `bonsai-prism`       | Ternary Bonsai 2.5 27B, PQ2_0 + MTP head                | PrismML llama.cpp fork                     | 8 GB        | no extensions |
 
 Each setup is one TOML file in [`setups/`](setups/); [docs/setup.md](docs/setup.md) explains every field.
 The two arms are Pi with no workshop extensions (`noext`, plain prompts) and Pi with the workshop's 11
@@ -36,8 +36,14 @@ without skill support can be pointed at the `SKILL.md` files.
 
 ## Runs
 
-- `ac run SETUP` runs Phase 2: design, plan, execute and finish, one prompt each, in one Pi session, against a
-  fresh copy of [`starter/`](starter/) with Phase 1 done.
+Perhaps you'd like to run things manually. To run Phase 2: design, plan, execute and finish, one prompt each, in one Pi
+session, against a fresh copy of [`starter/`](starter/) with Phase 1 done:
+
+```shell
+$ ac run SETUP
+```
+
+- `ac run SETUP`
 - `ac run SETUP --phases 2-4` carries on through Phases 3 and 4 in the same session; each phase is checked
   before the next starts, and the run stops at a phase that is not done.
 - `ac batch plans/overnight.toml` runs a plan of setups for several rounds, rotating their order, with a
