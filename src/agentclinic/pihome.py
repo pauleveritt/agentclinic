@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import copy
 import json
-import os
 from pathlib import Path
 from typing import Any
 
-from .config import ARMS, PI_HOME, ROOT, STARTER, Setup
+from .config import ARMS, PI_HOME, ROOT, STARTER, Setup, work_env
 
 PI_BIN = ROOT / "node_modules" / ".bin" / "pi"
 
@@ -101,7 +100,7 @@ def run_project(setup: Setup) -> dict[str, Any]:
 
 
 def pi_env(home: Path = PI_HOME) -> dict[str, str]:
-    env = dict(os.environ)
+    env = work_env()
     env["PI_CODING_AGENT_DIR"] = str(home)
     return env
 

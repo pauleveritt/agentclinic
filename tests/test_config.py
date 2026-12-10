@@ -116,3 +116,12 @@ def test_roadmap_done_reads_the_phase_heading(tmp_path):
     (tmp_path / "specs" / "roadmap.md").write_text("## Phase 1 — Home Page (Done)\n\n## Phase 2 — Complaints Board\n")
     assert roadmap_done(tmp_path, 1)
     assert not roadmap_done(tmp_path, 2)
+
+
+def test_pi_and_work_commands_do_not_inherit_this_repos_virtualenv(monkeypatch):
+    from agentclinic.pihome import pi_env
+
+    monkeypatch.setenv("VIRTUAL_ENV", "/somewhere/agentclinic/.venv")
+    env = pi_env()
+    assert "VIRTUAL_ENV" not in env
+    assert env["PI_CODING_AGENT_DIR"].endswith(".pi-home")

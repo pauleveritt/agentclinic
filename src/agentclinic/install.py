@@ -123,14 +123,14 @@ def install_superpowers() -> Path:
 
 def setup(names: list[str], links: dict[str, Path] | None = None) -> None:
     chosen = load_setups(names)
-    for s in chosen:
+    for s in chosen:  # engines first: ds4's files live inside its checkout, which must be cloned into an empty folder
+        say(f"engine {s.engine.name}: {install_engine(s.engine)}")
         for key, source in (links or {}).items():
-            if key in s.files:
+            if key in s.files and s.files[key].ds4_target:
                 link_file(s, key, source)
     check_disk(chosen)
     for s in chosen:
         say(f"\n== {s.name}: {s.title}")
-        say(f"engine {s.engine.name}: {install_engine(s.engine)}")
         for spec in s.files.values():
             install_file(s, spec)
     install_superpowers()

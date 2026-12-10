@@ -8,6 +8,8 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .config import work_env
+
 SPECS = "docs/superpowers/specs"
 PLANS = "docs/superpowers/plans"
 
@@ -64,13 +66,17 @@ def run_pytest(work: Path, timeout: int = 180) -> tuple[bool, str]:
         r = subprocess.run(
             ["uv", "run", "--frozen", "python", "-m", "pytest", "tests", "-q"],
             cwd=work,
+            env=work_env(),
             capture_output=True,
             text=True,
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
         return False, f"timed out after {timeout}s"
-    lines = [line for line in (r.stdout + r.stderr).splitlines() if line.strip()]
+    # pytest's summary is the last line of stdout; stderr only matters when pytest never ran.
+    lines = [line for line in r.stdout.splitlines() if line.strip()] or [
+        line for line in r.stderr.splitlines() if line.strip()
+    ]
     return r.returncode == 0, lines[-1] if lines else ""
 
 

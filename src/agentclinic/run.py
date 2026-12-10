@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import check, metrics, pihome, prompts, server
-from .config import ARM_PROMPTS, RESULTS, ROOT, SETUPS, STARTER, WORK, Setup
+from .config import ARM_PROMPTS, RESULTS, ROOT, SETUPS, STARTER, WORK, Setup, work_env
 from .driver import Pi, StageResult
 from .install import SUPERPOWERS, superpowers_package
 
@@ -68,7 +68,7 @@ def prepare(work: Path, setup: Setup, arm: str) -> str:
     (work / ".pi" / "project.json").write_text(json.dumps(pihome.run_project(setup), indent=2) + "\n")
     if SUPERPOWERS.exists():
         shutil.copytree(SUPERPOWERS, work / ".pi" / "git" / "github.com" / "obra" / "superpowers", symlinks=True)
-    subprocess.run(["uv", "sync", "--frozen", "-q"], cwd=work, check=True)
+    subprocess.run(["uv", "sync", "--frozen", "-q"], cwd=work, check=True, env=work_env())
     _git(work, "init", "-q", "-b", "dev")
     _git(work, "add", "-A")
     _git(
@@ -121,9 +121,11 @@ def run_phases(
     start_commit: str,
     followups: bool,
     timeout: float,
+    stages: list[dict] | None = None,
+    checks: list[dict] | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    stages: list[dict] = []
-    checks: list[dict] = []
+    stages = [] if stages is None else stages
+    checks = [] if checks is None else checks
     for n in phases:
         pp = prompts.for_phase(p, n)
         before = check.doc_files(work)
@@ -207,11 +209,20 @@ def run_once(
     # Raw RPC events stay with the work folder (large, and the session file holds the same conversation).
     pi = Pi(work, session_id, setup.provider, setup.model_id, events=work.with_name(work.name + ".events.jsonl"))
     meta["started"] = time.time()
+    stages: list[dict] = []
+    checks: list[dict] = []
+    error: BaseException | None = None
     try:
-        stages, checks = run_phases(pi, work, prompts.load(form), phases, stage_dir, start_commit, followups, timeout)
+        run_phases(pi, work, prompts.load(form), phases, stage_dir, start_commit, followups, timeout, stages, checks)
+    except BaseException as e:  # save what the run got to, then re-raise
+        error = e
+        meta["error"] = f"{type(e).__name__}: {e}"
     finally:
         meta["ended"] = time.time()
-        server.stop()
+        try:
+            server.stop()
+        except Exception as e:
+            meta["stop_error"] = f"{type(e).__name__}: {e}"
         kill_leftovers(work)
     meta["stages"] = stages
     meta["dev_moved"] = _git(work, "rev-parse", "dev") != start_commit
@@ -227,6 +238,8 @@ def run_once(
     m = metrics.run_metrics(session, stages, server_log) if sessions else {}
     (out_dir / "metrics.json").write_text(json.dumps(m, indent=2) + "\n")
     print(f"   saved {out_dir.relative_to(ROOT)}", flush=True)
+    if error:
+        raise error
     return out_dir
 
 

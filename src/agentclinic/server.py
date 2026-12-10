@@ -30,13 +30,28 @@ def ready(setup: Setup) -> bool:
     return bool(data) and any(m.get("id") == setup.model_id for m in data.get("data", []))
 
 
+def alive(pid: int) -> bool:
+    """Whether pid still runs. A server this process started stays a zombie until reaped, so reap it first."""
+    try:
+        done, _ = os.waitpid(pid, os.WNOHANG)
+        if done == pid:
+            return False
+    except ChildProcessError:
+        pass  # not our child: started by an earlier `ac server start`
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def running() -> dict | None:
     if not STATE.exists():
         return None
     state = json.loads(STATE.read_text())
-    try:
-        os.kill(state["pid"], 0)
-    except ProcessLookupError:
+    if not alive(state["pid"]):
         STATE.unlink()
         return None
     return state
@@ -46,21 +61,21 @@ def port_in_use(port: int) -> bool:
     return subprocess.run(["lsof", "-ti", f"TCP:{port}", "-sTCP:LISTEN"], capture_output=True).returncode == 0
 
 
+def _signal_group(pid: int, sig: int) -> None:
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(pid, sig)
+
+
 def stop(timeout: float = 60) -> None:
     state = running()
     if not state:
         return
-    with contextlib.suppress(ProcessLookupError):
-        os.killpg(state["pid"], signal.SIGTERM)
+    _signal_group(state["pid"], signal.SIGTERM)
     deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            os.kill(state["pid"], 0)
-        except ProcessLookupError:
-            break
+    while alive(state["pid"]) and time.time() < deadline:
         time.sleep(0.5)
-    else:
-        os.killpg(state["pid"], signal.SIGKILL)
+    if alive(state["pid"]):
+        _signal_group(state["pid"], signal.SIGKILL)
     while port_in_use(state["port"]) and time.time() < deadline + 10:
         time.sleep(0.5)
     STATE.unlink(missing_ok=True)

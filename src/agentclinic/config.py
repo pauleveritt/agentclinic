@@ -22,6 +22,17 @@ PROMPTS = ROOT / "prompts"
 ARM_PROMPTS = {"noext": "plain", "ext": "skill"}
 
 
+def work_env() -> dict[str, str]:
+    """The environment for anything run in a work folder: without this repo's own virtualenv.
+
+    `uv run ac` exports VIRTUAL_ENV; passed on, every `uv run` the model makes in the work folder warns about it.
+    """
+    env = dict(os.environ)
+    for key in ("VIRTUAL_ENV", "VIRTUAL_ENV_PROMPT", "UV_PROJECT_ENVIRONMENT", "PYTHONPATH"):
+        env.pop(key, None)
+    return env
+
+
 class ConfigError(Exception):
     """A setup, engine or file that cannot be used as described."""
 
