@@ -33,7 +33,7 @@ Each file in [`setups/`](../setups/) is the single source of truth for one setup
 | `memory_gb` | Roughly what the server needs, weights plus KV cache at the configured context |
 | `[server] engine` | A key in `engines.toml` |
 | `[server] port` | Where the server listens; also Pi's base URL (`http://127.0.0.1:PORT/v1`) |
-| `[server] args` | The server's arguments. `{port}`, `{model_id}`, `{file:KEY}` (a path from `[files.KEY]`) and `{engine_dir}` are filled in |
+| `[server] args` | The server's arguments. `{port}`, `{model_id}`, `{file:KEY}` (a path from `[files.KEY]`) and `{engine_dir}` are filled in, and `{lock_gb:N}` becomes this Mac's memory minus N GiB (the flag before it is dropped when that is zero or less) |
 | `[server] cwd` | Where to start the server, if it matters (ds4 resolves `gguf/` paths from its checkout) |
 | `[files.KEY]` | A model file: `repo`, `revision` and `path` on Hugging Face, or `ds4_target` for ds4's downloader; `size_gb` for the disk check |
 | `[pi]` | Pi's `provider` name, `model_id`, default `thinking` level and `context_window` |

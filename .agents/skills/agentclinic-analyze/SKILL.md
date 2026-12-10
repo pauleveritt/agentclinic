@@ -1,9 +1,26 @@
 ---
 name: agentclinic-analyze
-description: Use when reading AgentClinic shootout results - building the results table, explaining why one run or setup was slower than another, or checking whether a run's work is sound.
+description: Use when analyzing AgentClinic shootout results, especially when asked to analyze the last or latest run, explain a failed or slow run, build the results table, compare runs or setups, or assess a run's work.
 ---
 
 # Analyzing AgentClinic results
+
+## Analyze the last run
+
+When asked to analyze the last or latest run without a path, find run directories under
+`results/SETUP/ARM/MODE/RUN-ID` across setups, arms and modes. Run IDs begin with `YYYYMMDD-HHMMSS`; choose the
+directory with the newest timestamp, not the newest successful run. Honor any setup, arm, mode or run path the
+user specifies. If there are no runs, say so; if multiple candidates share the newest timestamp and context
+doesn't disambiguate them, show the paths and ask which one.
+
+If the newest run may still be active or its reports are incomplete, check `uv run ac status`. Analyze the latest
+run's available files and say clearly if the run is still active or the diagnosis is partial; don't silently
+substitute an older completed run. Start with `check.json`, `metrics.json` and `meta.json` when present, then use
+the relevant `stages/*.txt`, `session.jsonl` and `server.log` to support the diagnosis. Report the outcome, key
+timings, concrete evidence, what remains uncertain and a useful next step. Separate observations from hypotheses.
+
+Keep this workflow read-only: don't start or rerun a shootout, start a model server, rewrite reports with
+`ac metrics` or `ac check`, or execute code from `work.bundle` unless the user asks.
 
 ## The table
 
@@ -36,6 +53,9 @@ Give at most five causes, largest first, each with the seconds it accounts for. 
 
 ## Is the work sound?
 
+Only inspect and run the saved work bundle when the user explicitly asks for a code-quality or test assessment;
+otherwise diagnose from the saved telemetry above.
+
 ```bash
 git clone -q -b agentclinic-run results/SETUP/ARM/MODE/RUN/work.bundle "$SCRATCH/run" && cd "$SCRATCH/run"
 uv sync -q && uv run pytest -q && git log --oneline dev..HEAD
@@ -46,6 +66,7 @@ override their own `__init__` and with fields from later phases.
 
 ## Don't
 
-- Edit files under `results/`. Recompute with `ac metrics RUN` or `ac check RUN`.
+- Never edit saved run artifacts under `results/` by hand.
+- Recompute metrics or re-grade with `ac metrics RUN` or `ac check RUN` only when asked.
 - Compare runs made with different setup files, arm templates or prompts in one table without saying so
   (`meta.json` has the setup file's hash).

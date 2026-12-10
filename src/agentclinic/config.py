@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -180,6 +181,23 @@ def file_path(setup: Setup, key: str) -> Path | None:
     return hf_cache_path(spec)
 
 
+def machine_memory_gib() -> int:
+    """This Mac's memory in GiB (AGENTCLINIC_MEMORY_GIB overrides it, for tests)."""
+    if override := os.environ.get("AGENTCLINIC_MEMORY_GIB"):
+        return int(override)
+    out = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout.strip()
+    return round(int(out or 0) / 2**30)
+
+
+def _lock_gib(keep_free: int) -> str:
+    """{lock_gb:KEEP}: lock all but KEEP GiB, so every Mac leaves the same memory for macOS and its file cache.
+
+    Empty when the Mac has no more than KEEP GiB: it is already the small machine being simulated.
+    """
+    lock = machine_memory_gib() - keep_free
+    return f"{lock}GB" if lock > 0 else ""
+
+
 def server_command(setup: Setup, *, require_files: bool = True) -> tuple[list[str], Path | None]:
     """The argv and working directory that start this setup's server.
 
@@ -195,6 +213,8 @@ def server_command(setup: Setup, *, require_files: bool = True) -> tuple[list[st
     def resolve(token: str) -> str:
         out = token.replace("{port}", str(setup.port)).replace("{model_id}", setup.model_id)
         out = out.replace("{engine_dir}", str(setup.engine.dir))
+        if out.startswith("{lock_gb:") and out.endswith("}"):
+            return _lock_gib(int(out[len("{lock_gb:") : -1]))
         while "{file:" in out:
             start = out.index("{file:")
             end = out.index("}", start)
@@ -211,6 +231,12 @@ def server_command(setup: Setup, *, require_files: bool = True) -> tuple[list[st
             out = out[:start] + str(path) + out[end + 1 :]
         return out
 
-    argv = [str(binary), *(resolve(a) for a in setup.args)]
+    argv = [str(binary)]
+    for token in setup.args:
+        value = resolve(token)
+        if value == "" and token.startswith("{lock_gb:"):
+            argv.pop()  # no lock needed: drop the flag that takes it
+        else:
+            argv.append(value)
     cwd = Path(resolve(setup.cwd)) if setup.cwd else None
     return argv, cwd

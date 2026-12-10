@@ -125,3 +125,13 @@ def test_pi_and_work_commands_do_not_inherit_this_repos_virtualenv(monkeypatch):
     env = pi_env()
     assert "VIRTUAL_ENV" not in env
     assert env["PI_CODING_AGENT_DIR"].endswith(".pi-home")
+
+
+@pytest.mark.parametrize(("memory", "lock"), [("128", "90GB"), ("64", "26GB"), ("38", None), ("16", None)])
+def test_ssd_lock_leaves_the_same_memory_free_on_every_mac(monkeypatch, memory, lock):
+    monkeypatch.setenv("AGENTCLINIC_MEMORY_GIB", memory)
+    argv, _ = config.server_command(config.load_setup("qwen4-ds4-ssd"), require_files=False)
+    if lock is None:
+        assert "--simulate-used-memory" not in argv
+    else:
+        assert argv[argv.index("--simulate-used-memory") + 1] == lock

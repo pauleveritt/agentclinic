@@ -2,6 +2,18 @@
 
 `ac table` answers "which setup is faster and more reliable". This page is about the next question: why.
 
+## Ask your agent to analyze the last run
+
+Open this repository in a coding agent with the `agentclinic-analyze` skill and say:
+
+> Analyze the last run.
+
+The skill finds the newest timestamped run across setups, arms and modes, then checks its reports and the relevant
+stage output, Pi session and server log. It explains the outcome and timings using recorded evidence, calls out
+uncertainty, and treats an active or incomplete run as partial instead of falling back to an older success. It
+doesn't change saved results. For a specific run, give the agent its path; for a manual investigation, use the
+steps below.
+
 ## Start with the table and the checks
 
 ```bash
@@ -12,6 +24,39 @@ cat results/SETUP/ARM/p2/RUN/check.json
 
 A column whose "Phase done" is below its run count has failed runs: read their `check.json` first. Missing test
 files, a failing suite or an unmarked roadmap each point at a different stage.
+
+## Inspect one run's telemetry
+
+Replace the placeholders with a directory under `results/SETUP/ARM/`; `MODE` is `p2` or `p2-4`. These commands
+read the saved reports and list the driver's per-stage output:
+
+```bash
+RUN=results/SETUP/ARM/MODE/RUN-ID
+python3 -m json.tool "$RUN/meta.json"
+python3 -m json.tool "$RUN/check.json"
+python3 -m json.tool "$RUN/metrics.json"
+printf '%s\n' "$RUN"/stages/*.txt
+sed -n '1,240p' "$RUN/stages/2-execute.txt"
+```
+
+`meta.json` records each stage's start and end times, timeouts and model errors. `check.json` explains whether
+the phase passed and why; `metrics.json` summarizes tokens, tool calls, errors, compactions and rates by stage and
+phase. The `stages/*.txt` files contain the driver's output for each prompt and follow-up. Read the relevant one
+first for a concise timeline of what the agent reported.
+
+For the full conversation, inspect `session.jsonl`. It is JSON Lines, not one JSON document: each record has a
+timestamp, and message records include assistant replies and tool results. The stage windows in `meta.json`
+connect those records to the per-stage metrics; use the timestamps to narrow in on what happened, and look for
+tool results marked `isError` when diagnosing a failed command. `server.log` records the backend's own prefill and
+generation timings. Compare those with the session metrics: a slow server request suggests model/server time,
+while a long gap around a tool result points to work done by the tool or the machine. Treat these as evidence for
+a diagnosis, not proof of a cause by themselves.
+
+If the run was interrupted before final reports were saved, inspect whichever `stages/*.txt`, `session.jsonl`,
+`server.log` and `meta.json` files exist; don't assume `check.json` or `metrics.json` is present. To refresh metrics
+when the session and metadata are available, `uv run ac metrics "$RUN"` recomputes and overwrites `metrics.json`.
+`uv run ac check "$RUN"` re-grades the saved work bundle and prints the result; it reads the existing `check.json`
+as its phase baseline but does not replace that file.
 
 ## Where did the time go?
 

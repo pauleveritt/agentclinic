@@ -44,10 +44,10 @@ Start a run in the background and track its progress with `agentclinic-run`:
 Use the agentclinic-run skill to run Phase 2 with mellum-q8-llamacpp. Start it detached and track it with ac status.
 ```
 
-Read the results and explain what happened with `agentclinic-analyze`:
+Analyze the last run and show the results table:
 
 ```text
-Use the agentclinic-analyze skill to explain the latest run's results and show me the results table.
+Analyze the last run and show me the results table.
 ```
 
 These three skills in [`.agents/skills/`](.agents/skills/) use the [Agent Skills](https://agentskills.io) format.
@@ -81,6 +81,15 @@ Each run is saved under `results/SETUP/ARM/MODE/RUN-ID/`: the Pi session, the se
 stage, metrics, the phase checks, and a git bundle of the work. [docs/running.md](docs/running.md) has the
 details, [docs/metrics.md](docs/metrics.md) defines every number in the table, and
 [docs/analysis.md](docs/analysis.md) shows how to dig into a slow or failed run.
+
+## Analyze the last run
+
+No run path or telemetry files needed: ask your coding agent, “Analyze the last run.” The `agentclinic-analyze`
+skill finds the newest run across setups, arms and modes, then uses its reports and available stage output, Pi
+session and server log to explain what happened. It treats an interrupted run as partial rather than quietly
+choosing an older success, and leaves saved results unchanged.
+
+For a manual walkthrough of those files and how to connect them, see [Analyzing runs](docs/analysis.md).
 
 ## Results so far
 
