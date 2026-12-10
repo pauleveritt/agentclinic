@@ -64,7 +64,9 @@ def _git(work: Path, *args: str) -> str:
 def run_pytest(work: Path, timeout: int = 180) -> tuple[bool, str]:
     try:
         r = subprocess.run(
-            ["uv", "run", "--frozen", "python", "-m", "pytest", "tests", "-q"],
+            # --exact removes packages the model installed by hand (`uv pip install`) without declaring them,
+            # so the tests run as they would from a clean checkout.
+            ["uv", "run", "--frozen", "--exact", "python", "-m", "pytest", "tests", "-q"],
             cwd=work,
             env=work_env(),
             capture_output=True,
@@ -98,6 +100,16 @@ def check_phase(work: Path, phase: int, new_docs: list[str], start_commit: str |
     return c
 
 
+def clone_work(bundle: Path, dest: Path) -> None:
+    """Check out the work as the run left it.
+
+    The bundle's HEAD is the branch the work tree was on at the end: agentclinic-final when the model left files
+    uncommitted, otherwise whichever branch it finished on. That is not always agentclinic-run: a finish step that
+    merges locally switches to dev and deletes the run branch.
+    """
+    subprocess.run(["git", "clone", "-q", str(bundle), str(dest)], check=True)
+
+
 def regrade(run_dir: Path) -> list[dict]:
     """Grade a saved run again from its work bundle, including what the model left uncommitted."""
     import tempfile
@@ -106,7 +118,5 @@ def regrade(run_dir: Path) -> list[dict]:
     before = json.loads((run_dir / "check.json").read_text())
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "work"
-        # agentclinic-final, when present, adds what the model left uncommitted (often the roadmap mark).
-        branch = "agentclinic-final" if meta.get("snapshot") else "agentclinic-run"
-        subprocess.run(["git", "clone", "-q", "-b", branch, str(run_dir / "work.bundle"), str(work)], check=True)
+        clone_work(run_dir / "work.bundle", work)
         return [check_phase(work, c["phase"], c["design"] + c["plan"], meta["start_commit"]).to_dict() for c in before]

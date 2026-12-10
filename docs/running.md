@@ -67,7 +67,7 @@ A phase is **done** when the roadmap marks it, the tests pass, and every test fi
 | `metrics.json` | See [metrics.md](metrics.md) |
 | `check.json` | The phase checks |
 | `pi-check.txt` | The skills Pi offered the model, listed before the first prompt |
-| `work.bundle` | The work tree's commits: `agentclinic-run` is the model's own, and `agentclinic-final` (when present) adds what it left uncommitted. `git clone -b agentclinic-final work.bundle` to look at the final state |
+| `work.bundle` | The work tree's commits, all branches. Its HEAD is the final state: `agentclinic-final` when the model left files uncommitted (it adds them), otherwise the branch the model finished on, which is `dev` when the finish step merged locally and deleted `agentclinic-run`. `git clone work.bundle` checks that out |
 
 `ac metrics RUN-DIR` recomputes `metrics.json`; `ac check RUN-DIR` grades the bundle again.
 

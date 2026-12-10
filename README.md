@@ -49,8 +49,9 @@ file cache on every machine: 90 GB on a 128 GB Mac, 26 GB on a 64 GB Mac, and no
 or less, which is already the small machine being simulated. `uv run ac server start qwen4-ds4-ssd --dry-run`
 shows the value. The lock ends when the server stops.
 
-Expect about a third of the resident speed: roughly 21 tokens/s against 57, and 11 to 21 minutes for Phase 2.
-A real 16 GB Mac, with even less file cache, would be slower still. Close other memory-hungry apps before a run:
+Expect a bit over a third of the resident speed: in the six-run baseline on an M5 Max, 34 tokens/s against 88
+for the same model resident, and 8.6 to 13 minutes for Phase 2 (median 10:55, against 4:25). A real 16 GB Mac,
+with even less file cache, would be slower still. Close other memory-hungry apps before a run:
 with 90 GB locked, the rest of the Mac has 38 GiB.
 
 ## Quick Start - Agent

@@ -1,6 +1,7 @@
 """The run orchestration without a model: a fake Pi, and phase checks stubbed in."""
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -221,3 +222,41 @@ def test_runs_load_only_superpowers_and_starter_skills(tmp_path):
         ".pi/git/github.com/obra/superpowers/skills",
         ".pi/skills",
     ]
+
+
+def test_clone_work_follows_the_bundle_head_when_the_run_branch_was_merged_and_deleted(tmp_path):
+    from agentclinic.check import clone_work
+
+    repo = tmp_path / "w"
+    repo.mkdir()
+
+    def git(*a):
+        return subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q", "-b", "dev")
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "start")
+    git("switch", "-q", "-c", "agentclinic-run")
+    (repo / "models.py").write_text("x = 1\n")
+    git("add", "models.py")
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "work")
+    git("switch", "-q", "dev")
+    git("merge", "-q", "--ff-only", "agentclinic-run")
+    git("branch", "-q", "-d", "agentclinic-run")
+    git("bundle", "create", "-q", str(tmp_path / "work.bundle"), "--all")
+    clone_work(tmp_path / "work.bundle", tmp_path / "clone")
+    assert (tmp_path / "clone" / "models.py").read_text() == "x = 1\n"
+
+
+def test_pytest_check_ignores_packages_installed_without_declaring_them(tmp_path):
+    work = tmp_path / "w"
+    (work / "tests").mkdir(parents=True)
+    (work / "pyproject.toml").write_text(
+        '[project]\nname = "w"\nversion = "0"\nrequires-python = ">=3.12"\n'
+        'dependencies = []\n[dependency-groups]\ndev = ["pytest"]\n'
+    )
+    (work / "tests" / "test_a.py").write_text("import six\n\ndef test_a():\n    assert six\n")
+    subprocess.run(["uv", "lock", "-q"], cwd=work, check=True, env=check.work_env())
+    subprocess.run(["uv", "sync", "-q"], cwd=work, check=True, env=check.work_env())
+    subprocess.run(["uv", "pip", "install", "-q", "six"], cwd=work, check=True, env=check.work_env())
+    passed, summary = check.run_pytest(work)
+    assert not passed, summary

@@ -100,8 +100,8 @@ The `agentclinic-analyze` skill in `.agents/skills/` does this.
 ## Looking at the code
 
 ```bash
-git clone -q -b agentclinic-run results/SETUP/ARM/p2/RUN/work.bundle /tmp/run && cd /tmp/run
-git log --oneline dev..HEAD
+git clone -q results/SETUP/ARM/p2/RUN/work.bundle /tmp/run && cd /tmp/run
+git log --oneline START..HEAD   # START: start_commit in meta.json (dev moves when the finish merges)
 uv sync && uv run pytest -q
 ```
 

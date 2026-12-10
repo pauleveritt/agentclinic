@@ -57,8 +57,8 @@ Only inspect and run the saved work bundle when the user explicitly asks for a c
 otherwise diagnose from the saved telemetry above.
 
 ```bash
-git clone -q -b agentclinic-run results/SETUP/ARM/MODE/RUN/work.bundle "$SCRATCH/run" && cd "$SCRATCH/run"
-uv sync -q && uv run pytest -q && git log --oneline dev..HEAD
+git clone -q results/SETUP/ARM/MODE/RUN/work.bundle "$SCRATCH/run" && cd "$SCRATCH/run"
+uv sync -q && uv run pytest -q && git log --oneline START..HEAD   # START: start_commit in meta.json (dev moves when the finish merges)
 ```
 
 Read the models and tests the run wrote. Passing tests are not enough: earlier runs passed with dataclasses that
