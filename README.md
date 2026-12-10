@@ -39,8 +39,11 @@ uv run ac run mellum-q8-llamacpp      # one Phase 2 run, a few minutes on an M5 
 uv run ac table                       # the results table
 ```
 
-With Claude Code, the `agentclinic-setup` skill walks through `doctor`, `setup` and a smoke test, and
-`agentclinic-analyze` reads the results.
+Coding agents can do this for you. Two skills in [`.agents/skills/`](.agents/skills/), in the
+[Agent Skills](https://agentskills.io) format, are found by Claude Code (through `.claude/skills/`), Codex, Pi
+and other agents that read `.agents/skills/`: `agentclinic-setup` walks through `doctor`, `setup` and a smoke
+test, and `agentclinic-analyze` reads the results. An agent without skill support can be pointed at the
+`SKILL.md` files directly.
 
 ## Runs
 
@@ -64,5 +67,5 @@ work more than how fast.
 
 ## License
 
-The harness is MIT licensed. The starter app and the Pi extensions in `starter/` come from the JetBrains Academy
-AI development workshop.
+MIT, for everything in the repo, including the AgentClinic starter app and the Pi extensions in `starter/`, which
+come from the JetBrains Academy AI development workshop. See [LICENSE](LICENSE).

@@ -25,6 +25,7 @@ change one, say so when you publish numbers.
 | Extensions (`pi/arms/ext.json`) | The workshop's 11 Pi extensions at workshop commit `29d225e`, which includes the finish check's missing-tests guard | The final state of the workshop's guardrails |
 | Prompt form | `noext` plain ("Use Superpowers to…"), `ext` `/skill:` forms | The `/skill:` forms put the skill's text in the message, which Mellum needs to plan correctly. The extensions' finish check accepts only the skill-form finish prompt |
 | Follow-ups | Skip-questions once at design; `Continue.` up to 3 times after an empty reply | What the workshop README tells a person to do; without them Mellum stalls on empty replies |
+| Refused finish | With extensions: one `Continue.` so the model can act on the refusal, then the finish prompt once more | A refusal ends the prompt before the model gets a turn, so without a follow-up a fixable gap (Mellum Q8 skipping one planned test file) fails the phase. A person in the workshop would let the model fix it. "Phase done" therefore means "done after at most one nudge"; `finish_retried` in `meta.json` shows which runs needed it. The fix-up time counts in the finish step, which the timed total leaves out |
 | Mellum without extensions | Not run | On 2026-12-09 Mellum Q8 without extensions skipped the design and plan documents, then started `uvicorn` in the foreground in the finish step and hung; when it was stopped, it started it again |
 
 ## Models and servers

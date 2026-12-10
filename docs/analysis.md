@@ -50,7 +50,7 @@ difference. A prompt for doing the same with an agent:
 > depth. Explain the difference in total time between A and B in at most five causes, largest first, with the
 > seconds each accounts for.
 
-The `agentclinic-analyze` skill in `.claude/skills/` does this.
+The `agentclinic-analyze` skill in `.agents/skills/` does this.
 
 ## Looking at the code
 

@@ -13,8 +13,9 @@ from agentclinic.driver import StageResult
 class FakePi:
     """Answers each prompt from a script of replies; '' leaves the reply empty (a Continue. case)."""
 
-    def __init__(self, replies: list[str]) -> None:
+    def __init__(self, replies: list[str], refuse_finish: int = 0) -> None:
         self.replies = replies
+        self.refuse_finish = refuse_finish  # how many finish prompts the extensions refuse
         self.sent: list[str] = []
         self.t = 1000.0
 
@@ -22,6 +23,9 @@ class FakePi:
         self.sent.append(text)
         reply = self.replies.pop(0) if self.replies else "ok"
         self.t += 10
+        if text.startswith("Use Superpowers to finish") and self.refuse_finish:
+            self.refuse_finish -= 1
+            return StageResult(prompt=text, start=self.t - 10, end=self.t, handled_by_extension=True)
         return StageResult(prompt=text, start=self.t - 10, end=self.t, turns=1, last_reply=reply)
 
 
@@ -136,5 +140,25 @@ def test_table_medians_per_setup_and_arm(tmp_path):
     assert rows["Runs"] == ["1", "3"]
     assert rows["Design"] == ["1:30", "3:20"]
     assert rows["Phase done"] == ["1/1", "2/3"]
+    assert rows["Finish retried"] == ["0/1", "0/3"]
     assert rows["Generation (t/s)"] == ["110", "60"]
     assert rows["Total (finish left out)"] == ["3:30", "5:20"]
+
+
+def test_a_refused_finish_gets_one_continue_and_one_more_finish(tmp_path, stub_checks):
+    pi = FakePi([], refuse_finish=2)
+    stages, _ = _run(pi, tmp_path, [2])
+    finish = stages[-1]
+    assert finish["finish_retried"]
+    assert finish["prompts"][1] == "Continue."
+    assert finish["prompts"][0] == finish["prompts"][2]
+    assert len(finish["prompts"]) == 3  # refused twice: no third finish
+
+
+def test_an_accepted_finish_is_not_retried(tmp_path, stub_checks):
+    (tmp_path / "specs").mkdir()
+    (tmp_path / "specs" / "roadmap.md").write_text("## Phase 2: Complaints Board (done)\n")
+    pi = FakePi([], refuse_finish=1)  # handled by the extension, and it marked the roadmap
+    stages, _ = _run(pi, tmp_path, [2])
+    assert not stages[-1]["finish_retried"]
+    assert len(stages[-1]["prompts"]) == 1

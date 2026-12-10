@@ -141,6 +141,20 @@ def run_phases(
             while followups and k < CONTINUES and sends[-1].needs_continue() and not sends[-1].timed_out:
                 k += 1
                 sends.append(_stage(pi, pp["continue"], out_dir, f"{n}-{stage}-continue{k}", timeout))
+            finish_retried = False
+            if (
+                followups
+                and stage == "finish"
+                and sends[0].handled_by_extension
+                and not sends[-1].timed_out
+                and not check.roadmap_done(work, n)
+            ):
+                # The extensions' finish check refused, and its message (what is missing) is in the model's
+                # context. As a person would, let the model act on it once, then send the finish prompt again.
+                finish_retried = True
+                sends.append(_stage(pi, pp["continue"], out_dir, f"{n}-finish-refused-continue", timeout))
+                if not sends[-1].timed_out:
+                    sends.append(_stage(pi, pp["finish"], out_dir, f"{n}-finish-again", timeout))
             stages.append(
                 {
                     "phase": n,
@@ -151,6 +165,7 @@ def run_phases(
                     "timed_out": any(s.timed_out for s in sends),
                     "turns": sum(s.turns for s in sends),
                     "model_errors": [e for s in sends for e in s.model_errors],
+                    "finish_retried": finish_retried,
                 }
             )
             if stages[-1]["timed_out"]:

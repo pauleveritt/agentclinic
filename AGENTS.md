@@ -14,6 +14,9 @@ This repo runs a local-model coding-agent shootout. Read [README.md](README.md) 
 - `starter/`: the AgentClinic app at its Phase 2 start, with the workshop's Pi extensions and skill. Treat it as
   the subject of the experiment: changing it changes every result.
 - `results/`: saved runs. Never edit a run's files by hand; recompute with `ac metrics` or `ac check`.
+- `.agents/skills/`: the `agentclinic-setup` and `agentclinic-analyze` skills (Agent Skills format). Use them for
+  setting up and for reading results. `.claude/skills/` holds symlinks to them for Claude Code; edit the
+  originals.
 - `.cache/`, `.pi-home/`, `work/`: generated, gitignored.
 
 ## Rules

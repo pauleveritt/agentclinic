@@ -10,6 +10,7 @@ Every number in `ac table` comes from two sources: Pi's session file (what the a
 | Design, Plan, Execute | Wall-clock seconds from sending the stage's first prompt until Pi settles after its last follow-up |
 | Total (finish left out) | Design + plan + execute. The finish step is reported on its own: it mostly measures how a model handles git and the roadmap, and without extensions it can run very long |
 | Phase done | Runs whose phase check passed, out of all runs (see [running.md](running.md#the-phase-check)) |
+| Finish retried | Runs whose finish the extensions refused once, so the driver let the model fix it and finish again |
 
 ## From the Pi session
 

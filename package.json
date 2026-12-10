@@ -1,5 +1,6 @@
 {
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Repo-local Pi for agentclinic runs, plus the extension test and typecheck tools",
   "scripts": {

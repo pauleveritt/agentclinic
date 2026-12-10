@@ -75,6 +75,17 @@ def rows_for(runs: list[dict], phases: list[int]) -> list[tuple[str, Callable[[l
 
         return get
 
+    def retried(phase: int) -> Callable[[list[dict]], str]:
+        def get(rs: list[dict]) -> str:
+            n = sum(
+                1
+                for r in rs
+                if any(s["phase"] == phase and s.get("finish_retried") for s in r["meta"].get("stages", []))
+            )
+            return f"{n}/{len(rs)}"
+
+        return get
+
     rows: list[tuple[str, Callable[[list[dict]], str]]] = [("Runs", lambda rs: str(len(rs)))]
     for n in phases:
         prefix = f"P{n} " if len(phases) > 1 else ""
@@ -89,6 +100,7 @@ def rows_for(runs: list[dict], phases: list[int]) -> list[tuple[str, Callable[[l
         )
         rows.append((f"{prefix}Finish", stage_secs(n, "finish")))
         rows.append((f"{prefix}Phase done", done(n)))
+        rows.append((f"{prefix}Finish retried", retried(n)))
     rows += [
         ("Compactions", total("compactions")),
         ("Prefill (t/s)", total("prefill_tps")),

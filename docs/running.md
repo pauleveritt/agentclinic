@@ -30,6 +30,10 @@ the phase, and two follow-ups the workshop README tells a person to send:
 
 - **skip-questions**: sent once if the design stage ends with a question and no design saved.
 - **continue** (`Continue.`): sent up to three times when a reply is empty or is a tool call printed as text.
+- **after a refused finish**: with extensions, the finish check refuses a phase that isn't ready (unrecorded
+  tasks, missing test files, uncommitted code) and tells the model what is missing. The model never gets a turn
+  in that prompt, so the driver sends `Continue.` once to let it act on the message, then the finish prompt once
+  more. A second refusal stands. The stage records `finish_retried`.
 
 `--no-followups` sends only the four stage prompts. The workshop README also has a plan-repair prompt; it needs a
 person's judgment, so it is never sent. The arm decides the prompt form (`noext` plain, `ext` skill) unless
