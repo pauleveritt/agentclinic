@@ -85,12 +85,14 @@ phases = "2"
 ```
 
 `ac batch PLAN --dry-run` prints the order; `just batch PLAN` runs it under `caffeinate -i` so the Mac stays
-awake. Each round starts at a different entry and every other round runs backwards, so no setup always runs
-first (on a cold machine) or last. One failed run is logged and the batch goes on.
+awake. The order is a balanced Latin square: over each cycle of rounds (as many rounds as setups, twice that
+for an odd number) every setup runs once in every position and follows every other setup equally often, so no
+setup always gets the cold first slot or inherits heat from the same neighbor. One failed run is logged and the
+batch goes on.
 
 ## Fair comparisons
 
-- **Heat.** An M5 Max decodes 10 to 25% faster in the first minutes of a session than after it warms up. Rotate
+- **Heat.** An M5 Max decodes 10 to 25% faster in the first minutes of a session than after it warms up. Balance
   the order (batches do), leave a gap, and compare medians of several runs, not single runs.
 - **Low Power Mode** throttles inference hard. `ac doctor` warns, and each run records it in `meta.json`.
 - **Background load.** Other model servers (LM Studio, Ollama) hold memory even when idle. `ac server start`

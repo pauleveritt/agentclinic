@@ -53,7 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-followups", action="store_true", help="send only the four stage prompts")
     p.add_argument("--stage-timeout", type=int, default=45 * 60, help="seconds before a stage is stopped")
 
-    p = sub.add_parser("batch", help="run a plan file of setups, rotating order, with cool-downs")
+    p = sub.add_parser("batch", help="run a plan file of setups, in a balanced order, with cool-downs")
     p.add_argument("plan", type=Path)
     p.add_argument("--dry-run", action="store_true", help="print the order without running")
 

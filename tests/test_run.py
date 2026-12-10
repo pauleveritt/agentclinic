@@ -93,10 +93,17 @@ def test_parse_phases():
     assert run.parse_phases("2-4") == [2, 3, 4]
 
 
-def test_batch_order_rotates_and_reverses():
-    assert [batch.order(3, r) for r in range(3)] == [[0, 1, 2], [0, 2, 1], [2, 0, 1]]
-    # Over enough rounds every item goes first at least once.
-    assert {batch.order(3, r)[0] for r in range(6)} == {0, 1, 2}
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5])
+def test_batch_order_is_balanced_over_a_cycle(n):
+    cycle = n if n % 2 == 0 else 2 * n
+    rounds = [batch.order(n, r) for r in range(cycle)]
+    assert all(sorted(r) == list(range(n)) for r in rounds)
+    # Every item in every position equally often...
+    for pos in range(n):
+        assert sorted(r[pos] for r in rounds) == sorted(list(range(n)) * (cycle // n))
+    # ...and every ordered pair adjacent equally often.
+    pairs = [(r[i], r[i + 1]) for r in rounds for i in range(n - 1)]
+    assert len(set(pairs)) == n * (n - 1) or n == 1
 
 
 def test_bench_variant_removes_and_adds_flags():

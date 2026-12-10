@@ -1,0 +1,32 @@
+# The baseline: six Phase 2 runs of each setup, in a balanced order, with a cool-down between runs.
+# Estimated 7 to 8 hours on an M5 Max (about 65 minutes per round, gaps included).
+#   ac batch plans/baseline-n6.toml --dry-run      # print the order
+#   just batch plans/baseline-n6.toml              # run it, kept awake with caffeinate
+rounds = 6
+gap_seconds = 300
+
+[[runs]]
+setup = "mellum-q8-llamacpp"
+arm = "ext"
+phases = "2"
+
+[[runs]]
+setup = "qwen4-llamacpp"
+arm = "noext"
+phases = "2"
+
+[[runs]]
+setup = "qwen4-ds4"
+arm = "noext"
+phases = "2"
+
+[[runs]]
+setup = "bonsai-prism"
+arm = "noext"
+phases = "2"
+
+# Adds about 15 minutes per round (2 hours in all):
+# [[runs]]
+# setup = "qwen4-ds4-ssd"
+# arm = "noext"
+# phases = "2"

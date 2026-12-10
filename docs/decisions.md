@@ -68,7 +68,7 @@ change one, say so when you publish numbers.
 | Speeds | Prefill and generation from both the session and the server log, in every table | Elapsed times alone couldn't explain differences (heat, drafting); rates had to be reconstructed after the fact before |
 | Session rate thresholds | See [metrics.md](metrics.md) | The same thresholds as every earlier table; on ds4 they matched the server log within a few t/s |
 | Medians | Tables show medians and run counts | Two runs of one setup have differed by 1.7x |
-| Order | Batches rotate order each round and reverse every other round | The first run of a session is up to 25% faster |
+| Order | A balanced Latin square (Williams design): over each cycle of rounds every setup runs once in every position and follows every other setup equally often | The first run of a session is up to 25% faster, and a run inherits heat from the one before. Full balance needs a multiple of the number of setups (4 rounds for 4 setups); the n=6 baseline repeats rounds 1 and 2 |
 | Cool-down | 300 s between runs by default | Lets the machine shed some heat; does not fully reset it |
 | Privacy | Session files, logs and stage output are saved with the home directory replaced by `~` and the login name by `user` | Results are meant to be published; `ls -l` output in a session shows the login name |
 

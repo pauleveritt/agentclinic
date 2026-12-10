@@ -1,4 +1,4 @@
-# An overnight batch: each round runs every entry once, in a rotating order, with a cool-down between runs.
+# An overnight batch: each round runs every entry once, in a balanced order, with a cool-down between runs.
 # Run with: ac batch plans/overnight.toml   (add --dry-run to print the order first)
 rounds = 3
 gap_seconds = 300

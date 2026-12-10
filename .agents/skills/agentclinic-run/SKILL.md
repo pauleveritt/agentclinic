@@ -15,7 +15,7 @@ Confirm with the user, unless they already said:
 - **which setups** (`uv run ac doctor` lists them and says which are ready);
 - **Phase 2 only** (default) or **Phases 2-4** in one session (`--phases 2-4`);
 - **how many runs**. One run per setup shows whether it works; ranking setups needs at least three each, in a
-  batch so the order rotates.
+  batch so the order is balanced; a multiple of the number of setups balances fully.
 
 Rough times on an M5 Max, Phase 2: Mellum about 5 min, Qwen4 about 6 to 8, Qwen4 on ds4 with SSD streaming 11 to
 21, Bonsai 18 to 25. Add the five-minute gap between runs.

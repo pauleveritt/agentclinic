@@ -1,9 +1,12 @@
 # AgentClinic shootout
 
-How well do local models drive a coding agent? This repo runs the same task, Phase 2 of the AgentClinic
-workshop app (a FastAPI "Complaints Board"), with the [Pi](https://github.com/earendil-works/pi) coding agent
-and the [Superpowers](https://github.com/obra/superpowers) skills, on local models served from your own Mac, and
-turns what happened into a results table.
+How well do local models drive a coding agent? This repo:
+
+- Runs the same task: Phase 2 of the AgentClinic workshop app (a FastAPI "Complaints Board").
+- Uses the [Pi](https://github.com/earendil-works/pi) coding agent and the
+  [Superpowers](https://github.com/obra/superpowers) skills.
+- Runs on local models served from your own Mac.
+- Turns what happened into a results table.
 
 Everything a result depends on is pinned in this repo: the starter app, the Pi version and its settings, the
 Superpowers commit, each server's binary and arguments, the model files and their Hugging Face revisions, and the
@@ -27,14 +30,32 @@ it does.
 
 ## Quick Start - Agent
 
-Coding agents can do all of this. Three skills in [`.agents/skills/`](.agents/skills/), in the
-[Agent Skills](https://agentskills.io) format, cover it: `agentclinic-setup` (check the Mac, download, smoke
-test), `agentclinic-run` (start runs and batches detached, check on them with `ac status`) and
-`agentclinic-analyze` (read the results). Codex and Pi read `.agents/skills/`; `.claude/skills/` and
+Coding agents can do this for you. Open this repo in your coding agent and use these prompts, one at a time.
+
+Set up your Mac, download the model, and run a smoke test with `agentclinic-setup`:
+
+```text
+Use the agentclinic-setup skill to set up mellum-q8-llamacpp on this Mac, including a smoke test.
+```
+
+Start a run in the background and track its progress with `agentclinic-run`:
+
+```text
+Use the agentclinic-run skill to run Phase 2 with mellum-q8-llamacpp. Start it detached and track it with ac status.
+```
+
+Read the results and explain what happened with `agentclinic-analyze`:
+
+```text
+Use the agentclinic-analyze skill to explain the latest run's results and show me the results table.
+```
+
+These three skills in [`.agents/skills/`](.agents/skills/) use the [Agent Skills](https://agentskills.io) format.
+Codex and Pi read `.agents/skills/`; `.claude/skills/` and
 `.junie/skills/` hold symlinks for Claude Code and Junie. Any agent also gets [AGENTS.md](AGENTS.md), and one
 without skill support can be pointed at the `SKILL.md` files.
 
-## Runs
+## Quick Start - Manual
 
 Perhaps you'd like to run things manually. To run Phase 2: design, plan, execute and finish, one prompt each, in one Pi
 session, against a fresh copy of [`starter/`](starter/) with Phase 1 done:
@@ -43,11 +64,18 @@ session, against a fresh copy of [`starter/`](starter/) with Phase 1 done:
 $ ac run SETUP
 ```
 
-- `ac run SETUP`
-- `ac run SETUP --phases 2-4` carries on through Phases 3 and 4 in the same session; each phase is checked
-  before the next starts, and the run stops at a phase that is not done.
-- `ac batch plans/overnight.toml` runs a plan of setups for several rounds, rotating their order, with a
-  cool-down between runs.
+To carry on through Phases 3 and 4 in the same session; each phase is checked before the next starts, and
+the run stops at a phase that is not done:
+
+```shell
+$ ac run SETUP --phases 2-4
+```
+
+To run a plan of setups for several rounds, in a balanced order, with a cool-down between runs:
+
+```shell
+$ ac batch plans/overnight.toml
+```
 
 Each run is saved under `results/SETUP/ARM/MODE/RUN-ID/`: the Pi session, the server log, the driver's output per
 stage, metrics, the phase checks, and a git bundle of the work. [docs/running.md](docs/running.md) has the

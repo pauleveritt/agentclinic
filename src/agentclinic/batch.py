@@ -1,4 +1,4 @@
-"""`ac batch`: several runs in a row (an overnight plan), rotating the order each round, with cool-down gaps.
+"""`ac batch`: several runs in a row (an overnight plan), in a balanced order, with cool-down gaps.
 
 A plan file is TOML:
 
@@ -27,11 +27,23 @@ from .run import parse_phases, run_once
 
 
 def order(n_items: int, round_index: int) -> list[int]:
-    """Rotate the start each round and reverse every other round, so each item takes each position in turn."""
-    base = list(range(n_items))
-    k = round_index % n_items
-    rotated = base[k:] + base[:k]
-    return rotated[::-1] if round_index % 2 else rotated
+    """Round `round_index` of a balanced Latin square (Williams design).
+
+    Over each cycle (n rounds, or 2n for an odd n) every item runs once in every position, and follows every other
+    item equally often, so neither a cold first run nor heat from the run before favors one setup.
+    """
+    base = [0]
+    low, high = 1, n_items - 1
+    while len(base) < n_items:
+        base.append(low)
+        low += 1
+        if len(base) < n_items:
+            base.append(high)
+            high -= 1
+    cycle = n_items if n_items % 2 == 0 else 2 * n_items
+    k = round_index % cycle
+    row = [(x + k) % n_items for x in base]
+    return row[::-1] if k >= n_items else row
 
 
 def batch(plan_file: Path, dry_run: bool = False) -> None:
