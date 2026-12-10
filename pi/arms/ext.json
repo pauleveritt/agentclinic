@@ -1,0 +1,26 @@
+{
+  "extensions": [
+    "../pi-extensions/project-check.ts",
+    "../pi-extensions/superpowers-unbootstrap.ts",
+    "../pi-extensions/drop-old-thinking.ts",
+    "../pi-extensions/project-search.ts",
+    "../pi-extensions/no-live-server.ts",
+    "../pi-extensions/bash-timeout.ts",
+    "../pi-extensions/frozen-python.ts",
+    "../pi-extensions/edit-whitespace.ts",
+    "../pi-extensions/frozen-pytest-plans.ts",
+    "../pi-extensions/plan-approval.ts",
+    "../pi-extensions/keep-branch.ts"
+  ],
+  "defaultTools": [
+    "+find",
+    "+grep"
+  ],
+  "compaction": {
+    "keepRecentTokens": 8000
+  },
+  "packages": [
+    "git:github.com/obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7"
+  ],
+  "httpIdleTimeoutMs": 900000
+}

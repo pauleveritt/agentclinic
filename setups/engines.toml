@@ -1,0 +1,26 @@
+# Pinned inference engines. `ac setup` installs each into .cache/ (gitignored).
+
+[llama-cpp]
+title = "llama.cpp (upstream ggml-org release)"
+kind = "release"
+version = "b12977"      # same build and commit (1579b0254) as Homebrew llama.cpp 1.1.1, used in the runs
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-macos-arm64.tar.gz"
+dir = "llama-b12977"
+server = "llama-server"
+version_check = "commit 1579b0254"
+
+[prism]
+title = "PrismML llama.cpp fork (needed for Bonsai's PQ2_0 weights)"
+kind = "release"
+version = "prism-b12335-2a9effa"
+url = "https://github.com/PrismML-Eng/llama.cpp/releases/download/prism-b12335-2a9effa/llama-prism-b12335-2a9effa-bin-macos-arm64.tar.gz"
+server = "llama-server"
+version_check = "commit 2a9effa08"
+
+[ds4]
+title = "ds4, antirez's Metal inference engine"
+kind = "git"
+repo = "https://github.com/antirez/ds4.git"
+commit = "68112aaa8e8edefd8657d7f7a648c8f98666ed12"
+build = ["make"]
+server = "ds4-server"

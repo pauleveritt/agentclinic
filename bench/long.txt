@@ -1,0 +1,2174 @@
+Below are the files of a small FastAPI project, each introduced by its path.
+
+=== .fdignore
+# Keep Git metadata out of recursive file listings.
+.git
+
+=== .gitignore
+.venv/
+__pycache__/
+.pytest_cache/
+.superpowers/
+.worktrees/
+.agents/
+.claude/
+.junie/
+/.pi/git/
+=== .pi/project.json
+{
+  "roadmap": "specs/roadmap.md",
+  "phaseHeading": "## Phase {n}",
+  "prompts": {
+    "design": "\\bbrainstorm\\b.*\\bPhase {n}\\b",
+    "plan": ["\\bPhase {n}\\b.*\\b(?:plan|planning)\\b", "\\b(?:plan|planning)\\b.*\\bPhase {n}\\b"],
+    "approve": "^The plan looks good\\. Proceed with native execution\\.$",
+    "finish": "^Use Superpowers to finish Phase {n}\\. Keep the current branch as-is and mark Phase {n} done in specs/roadmap\\.md\\.$"
+  },
+  "planningSkill": ".pi/skills/fastapi-testing/SKILL.md",
+  "python": "uv run --frozen python",
+  "pytest": "uv run --frozen python -m pytest",
+  "testSuite": "uv run --frozen python -m pytest tests",
+  "tools": ["read", "ls", "find", "grep", "write", "edit", "bash", "tool_search"],
+  "implementation": ["*.py", "templates", "pyproject.toml", "uv.lock"],
+  "servers": {
+    "commands": ["uvicorn", "gunicorn", "hypercorn", "daphne", "waitress-serve", "flask run", "fastapi dev", "fastapi run"],
+    "modules": ["uvicorn", "gunicorn", "hypercorn", "daphne", "waitress", "flask", "http.server"],
+    "scripts": ["app.py", "main.py", "server.py", "serve.py", "asgi.py", "wsgi.py"]
+  },
+  "inProcessHint": "Check the route in process, the way the tests do: `from starlette.testclient import TestClient; TestClient(app).post(path, follow_redirects=False)`. Without `follow_redirects=False` the client follows a 303 and reports the 200 of the page it lands on.",
+  "shellLimitSeconds": 30,
+  "model": {
+    "provider": "ds4",
+    "id": "qwen4-35b-a3b",
+    "contextWindow": 81920,
+    "thinkingLevel": "medium"
+  }
+}
+
+=== .pi/settings.json
+{
+  "extensions": [
+    "../pi-extensions/project-check.ts",
+    "../pi-extensions/superpowers-unbootstrap.ts",
+    "../pi-extensions/no-live-server.ts",
+    "../pi-extensions/bash-timeout.ts",
+    "../pi-extensions/frozen-python.ts",
+    "../pi-extensions/edit-whitespace.ts",
+    "../pi-extensions/frozen-pytest-plans.ts",
+    "../pi-extensions/plan-approval.ts",
+    "../pi-extensions/keep-branch.ts"
+  ],
+  "defaultTools": [
+    "+find",
+    "+grep"
+  ],
+  "compaction": {
+    "keepRecentTokens": 8000
+  },
+  "packages": [
+    "git:github.com/obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7"
+  ],
+  "defaultProvider": "ds4",
+  "defaultModel": "qwen4-35b-a3b",
+  "enabledModels": [
+    "ds4/*"
+  ],
+  "modelThinkingLevels": {
+    "ds4/qwen4-35b-a3b": "medium"
+  },
+  "httpIdleTimeoutMs": 900000
+}
+
+=== .pi/skills/fastapi-testing/SKILL.md
+---
+name: fastapi-testing
+description: Use when planning or writing tests for FastAPI routes - POST forms that redirect, 303 and 404 responses, and tests that change data the app keeps in memory.
+---
+
+# FastAPI route tests
+
+`tests/conftest.py` gives every test what it needs; a test file needs no imports or setup of its own.
+
+- `client` is a `TestClient` that does not follow redirects, so a POST shows its 303. Check the page with a separate `client.get`.
+- `form_targets(html)` lists the page's forms as `(method, action)` pairs.
+- The app's in-memory data is restored after each test.
+- A route that redirects after a POST returns `RedirectResponse(url, status_code=303)`; the default is 307.
+- A route for an unknown id raises `HTTPException(status_code=404)`. Test it next to a success test on the same route.
+- Put each test in the task that adds the code it checks: a test of page text goes in the task that changes the template.
+
+```python
+def test_add_redirects_and_lists(client, form_targets):
+    response = client.post("/complaints", data={"agent_name": "Eve", "text": "Too many meetings."})
+    assert response.status_code == 303
+    assert response.headers["location"] == "/complaints"
+    page = client.get("/complaints").text
+    assert "Too many meetings." in page
+    assert ("post", "/complaints") in form_targets(page)
+```
+
+=== .rgignore
+# Keep Git metadata and reflogs out of recursive content searches.
+.git
+
+=== AGENTS.md
+## Working in this repo
+- Run pytest through `uv run --frozen python -m pytest`. Check HTTP behavior in process with `TestClient(app)` and pass `follow_redirects=False` to see a 303. Never run `uvicorn` or `python app.py`.
+- When trimming test output, preserve the test command’s exit status.
+- Before finishing a phase or marking it done, run `uv run --frozen python -m pytest tests` and any additional checks listed for that phase in [the roadmap](specs/roadmap.md). Fix failures, rerun the checks, and report the results.
+- Save designs under `docs/superpowers/specs/` and plans under `docs/superpowers/plans/`.
+- In an implementation plan, give each Acceptance bullet of the phase in the roadmap its own test.
+- When an acceptance bullet describes a sequence, test it as one scenario using the same record or UI element throughout.
+- A person reads every reply. When a skill says to ask a question, ask it and stop.
+
+=== README.md
+# Advanced SDD...with a Surprise
+
+This repo contains material and code for
+the [workshop at AI Dev NYC 2026](https://ai-dev.deeplearning.ai/agenda/advanced-spec-driven-development).
+
+## Where to start
+
+- `dev` is the default branch and starts the full workshop with Phase 1 implemented.
+- `phase-4-run` is the Phase 4 rehearsal branch, with Phases 1–3 implemented.
+
+## Setup
+Set up these tools before the workshop.
+
+- PyCharm
+- uv
+- Codex integration
+- Junie Lite integration
+- LM Studio
+- Pi coding agent + IDE integration
+
+Follow the [setup guide](setup.md).
+
+### Pre-flight checklist
+- #### ☑️ Current repo is opened in PyCharm  
+  <img src="images/check1.png" alt="Repo opened in PyCharm" width="500">
+- #### ☑️ Codex in Air reports you Superpowers skill is accessible  
+  <img src="images/check2.png" alt="Codex reports that it has access to Superpowers" width="500">
+- #### ☑️ Junie Lite in Air reports that Superpowers is accessible
+  <img src="images/check3.png" alt="Junie reports that it has access to Superpowers" width="500">
+- #### ☑️ LM Studio allow you ask Mellum model in the chat  
+  <img src="images/check4.png" alt="LM Studio chat with Mellum" width="500">
+- #### ☑️ Pi in Air has loaded the project's Superpowers package
+  <img src="images/check5.png" alt="Pi reports that it has access to Superpowers" width="500">
+
+## Workshop flow
+For each phase, draft a design, write a plan, implement it, and finish. Review
+the saved design and plan before approving them.
+
+### Phase 2 (Codex + Superpowers)
+> Codex 6.2 Sol with medium effort
+
+```
+Use Superpowers to brainstorm Phase 2 in specs/roadmap.md
+```
+```
+The Phase 2 design looks good. Please proceed with implementation planning.
+```
+```
+The plan looks good. Proceed with native execution.
+```
+```
+Use Superpowers to finish the development branch, then mark Phase 2 in the roadmap as done.
+```
+
+### Phase 3 (Junie Lite + Superpowers)
+
+Use Junie Lite with Plan mode off for brainstorming and planning.
+
+```
+Do **not** use Junie Plan mode.
+Use Superpowers to brainstorm Phase 3 in specs/roadmap.md.
+```
+```
+Do **not** use Junie Plan mode.
+The Phase 3 design looks good. Please proceed with implementation planning.
+```
+```
+The plan looks good. Proceed with native execution.
+```
+```
+Use Superpowers to finish the development branch, then mark Phase 3 in the roadmap as done.
+```
+
+### Phase 4 (Pi + Mellum + Superpowers)
+
+Start a fresh Pi session in Air, trust the project settings if prompted, and
+select Mellum through LM Studio. Set Pi’s thinking level to High and use the
+[60K context setting](setup.md#lm-studio).
+
+```
+/skill:brainstorming Read specs/roadmap.md as input to brainstorm the Phase 4 design. Write only the design document under docs/superpowers/specs/ and stop for approval.
+```
+
+If Pi asks brainstorming questions, reply with this.
+
+```
+Skip the questions; the Phase 4 acceptance in the roadmap has the decisions. Save the design and present it for approval. Do not change code yet.
+```
+
+After approving the design, send the planning prompt.
+
+```
+/skill:writing-plans The Phase 4 design looks good. Proceed with planning, and write its tests with the attached FastAPI guidance.
+```
+
+Skim the saved plan before approving it, especially for a test in a route task
+that checks page text the template task has not added yet. If the plan needs a
+change, name one change in this repair prompt.
+
+```
+In the saved Phase 4 plan, <one concrete change>. Save it and stop for approval.
+```
+
+When the plan is ready, approve it to start native execution.
+
+```
+/skill:executing-plans The plan looks good. Proceed with native execution.
+```
+
+If Pi sends an empty reply or prints a tool call as text (`{"name": "read", ...}`),
+send `Continue.`
+
+After Pi reports its final review, verify the result and send the finish prompt.
+The review ends with a verdict and a list of findings; Pi reports them and does not fix them.
+The workshop extension runs the test suite with the
+[exact command in AGENTS.md](AGENTS.md#working-in-this-repo)
+and marks Phase 4 done when it passes and the implementation is committed. If it
+reports a failure or uncommitted files, fix that and send the same finish prompt
+again.
+
+```
+Use Superpowers to finish Phase 4. Keep the current branch as-is and mark Phase 4 done in specs/roadmap.md.
+```
+
+For a rehearsal, aim for 15 minutes and record any extra steering. After
+finishing, check that the implementation commits are still present and confirm
+Phase 4 is marked done.
+
+## Links
+- [Slides](https://docs.google.com/presentation/d/e/2PACX-1vSxY7nTT7oZjhovtbsiWKnhvTxcHDCvtyddrrFwDqpvDAto1MxBFTkWPCpP57eqIs_BMHgtA-exAkpK/pub?start=false&loop=false&delayms=3000)
+- [Event page](https://ai-dev.deeplearning.ai/agenda/advanced-spec-driven-development)
+- [DLAI Discord community](https://discord.gg/SYsha83PS)
+- [Form: Help Shape Our Next AI Coding Course](https://forms.gle/QxRub8YMyTc3mdgw6)
+- [Spec-Driven Development with Coding Agents Course](https://www.deeplearning.ai/courses/spec-driven-development-with-coding-agents)
+- [AI Coding Workflows: From Cloud to Local Course](https://www.deeplearning.ai/courses/ai-coding-workflows-from-cloud-to-local)
+
+=== app.py
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+from models import complaints
+
+
+app = FastAPI()
+templates = Jinja2Templates(directory="templates")
+
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request=request, name="home.html")
+
+
+@app.get("/complaints", response_class=HTMLResponse)
+def complaints_board(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request, name="complaints.html", context={"complaints": complaints}
+    )
+
+
+if __name__ == "__main__":
+    uvicorn.run("app:app", reload=True)
+
+=== docs/superpowers/plans/2026-11-06-phase-1-home-page.md
+# AgentClinic Phase 1 Home Page Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Deliver AgentClinic's welcoming home page, reusable navbar, reloadable entry point, and in-process acceptance test.
+
+**Architecture:** `app.py` owns the FastAPI app and `/` route. `templates/base.html` owns the document shell and navbar; `templates/home.html` extends it with the welcome. `tests/test_home.py` exercises the rendered page through `TestClient`.
+
+**Tech Stack:** Python 3, uv, FastAPI 0.115.10, Uvicorn, Jinja2, Bootstrap 5 CDN, pytest 8.3.4, Starlette `TestClient`.
+
+**Spec:** `docs/superpowers/specs/2026-11-06-phase-1-home-page-design.md` (read alongside `specs/roadmap.md` and `specs/tech-stack.md`).
+
+## Global Constraints
+
+- The tagline must appear exactly as `Come in. Sit down. Tell us about your human.`
+- The response must begin `<!DOCTYPE html>` and include `<html lang="en">`.
+- The navbar must show `AgentClinic`, link Home to `/`, and link Complaints to `/complaints`.
+- `uv run python app.py` must start Uvicorn with reload; `app` must remain importable by the test.
+- `uv run --frozen python -m pytest tests` must pass.
+- Keep Phase 1 limited to the home page and shared layout. The Complaints Board begins in Phase 2.
+
+## Review Focus
+
+- A direct request to `/` without a running server returns 200: `test_home_page` uses `TestClient`.
+- A query string on `/` still serves the same home page: `test_home_with_query_string`.
+- The first response bytes contain the doctype with no leading whitespace: `test_home_page` checks `response.text.startswith`.
+- Home and Complaints are actual links to the required paths, not just visible labels: `test_home_page` checks anchor destinations.
+- Starting `app.py` launches a reload process without interfering with import from tests: the startup smoke check and frozen test command cover both modes.
+
+---
+
+### Task 1: Home page and shared layout
+
+**Files:**
+- Create: `pyproject.toml`
+- Create: `uv.lock`
+- Create: `app.py`
+- Create: `templates/base.html`
+- Create: `templates/home.html`
+- Create: `tests/test_home.py`
+
+**Interfaces:**
+- Produces: importable `app: fastapi.FastAPI` in `app.py`.
+- Produces: `GET /` returning the rendered home page; later routes can extend `templates/base.html`.
+
+- [ ] **Step 1: Declare and lock dependencies.** Add a uv project in `pyproject.toml` with `fastapi[standard]==0.115.10`, `jinja2`, and a pytest dev dependency at `8.3.4`. Run `uv lock` and retain `uv.lock`. Use the project environment for every Python command.
+
+- [ ] **Step 2: Write the failing `TestClient` tests in `tests/test_home.py`.** `test_home_page` imports `app` from `app.py`, requests `/`, and asserts status 200; the exact tagline; `response.text.startswith('<!DOCTYPE html>')`; `<html lang="en">`; `AgentClinic`; and Home and Complaints anchor destinations `/` and `/complaints`. `test_home_with_query_string` requests `/?source=course` and asserts 200 and the exact tagline. Use a standard-library HTML parser or precise anchor assertions so mere text labels do not pass for links.
+
+- [ ] **Step 3: Verify the tests fail for the missing app.** Run `uv run --frozen python -m pytest tests -v`. Expect collection to fail because `app.py` does not yet exist.
+
+- [ ] **Step 4: Implement the minimum app and templates.** In `app.py`, create `app: FastAPI`, configure `Jinja2Templates(directory="templates")`, and add a `GET /` handler that renders `home.html` with the request. Under `if __name__ == "__main__":`, start Uvicorn with the import string `"app:app"` and `reload=True`. Put `<!DOCTYPE html>` at the first bytes of `templates/base.html`, followed by `<html lang="en">`, a Bootstrap 5 CDN stylesheet, the `AgentClinic` navbar, both required links, and a content block. Make `templates/home.html` extend the base and show the exact tagline plus a brief welcome.
+
+- [ ] **Step 5: Verify the page tests pass.** Run `uv run --frozen python -m pytest tests -v`. Expect both tests to pass, including the anchor and document assertions.
+
+- [ ] **Step 6: Smoke-check the reload entry point.** Start `uv run python app.py`, confirm Uvicorn reports a running reloader, request `http://127.0.0.1:8000/` and confirm a 200 response with the tagline, then stop the process. If port 8000 is occupied, report that startup could not be verified; do not stop an unrelated service.
+
+- [ ] **Step 7: Commit the Phase 1 deliverable.** Stage only the six files from this task and commit them with `feat: add AgentClinic home page`. If repository metadata is read-only in the execution environment, report that constraint and leave the verified files ready for the user's commit.
+
+=== docs/superpowers/plans/2026-12-09-phase-2-complaints-board.md
+# Phase 2 — Complaints Board Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add a seeded complaints board at `GET /complaints`, backed by a `Complaint` dataclass and module-level `models.complaints` list.
+
+**Architecture:** A new `models.py` defines the `Complaint` dataclass (`agent_name`, `text` positional; timezone-aware `timestamp` per instance via `default_factory`) and seeds four complaints into a module-level list. `app.py` gains one read-only route rendering `templates/complaints.html`, which extends the existing `templates/base.html` and renders one Bootstrap `.card` per complaint.
+
+**Tech Stack:** Python 3 (via `uv run --frozen`), FastAPI 0.165.0, Jinja2Templates, Bootstrap 5 (CDN, already in `base.html`), pytest + `starlette.testclient.TestClient`.
+
+**Spec:** `docs/superpowers/specs/2026-12-09-phase-2-complaints-board-design.md` (implements Phase 2 of `specs/roadmap.md`)
+
+## Global Constraints
+
+- Run every test command as `uv run --frozen python -m pytest ...`; never run `uvicorn` or `uv run --frozen python -m pytest tests`.
+- Do not modify `tests/test_home.py`; Phase 1's suite passing unchanged is the evidence for "Phase 1 still passes".
+- Keep the `Complaint` dataclass to exactly `agent_name`, `text`, `timestamp` — no `id`, no `status` (those are Phase 3/4).
+- Timestamps: timezone-aware UTC (`datetime.now(timezone.utc)`), one distinct value per instance.
+- Card date format: ISO `YYYY-MM-DD` via `complaint.timestamp.strftime("%Y-%m-%d")`.
+- Seeds: exactly four complaints in `models.complaints`; exactly one has text exactly `Scope creep never ends.`
+- Per the fastapi-testing skill: `tests/conftest.py` provides fixtures; test files for routes need no imports or setup of their own.
+- Commit after each task with the message given in its final step.
+
+## Review Focus
+
+Failure modes the roadmap implies but no single acceptance bullet pins; each gets a test in the owning task.
+
+- A complaint text containing apostrophes or `<`/`>` must render literally escaped, not as raw HTML — Jinja2Templates autoescapes; Task 1 fixes one seed's wording to include an apostrophe so the card test proves escaping end-to-end.
+- The board page must answer `text/html`, not plain text — asserted in `test_board_page` (Task 2).
+- The board must show exactly the seeded complaints — no duplicates, no extra cards — asserted by card count in `test_each_complaint_is_a_card` (Task 2).
+- Two complaints constructed in the same instant must still get distinct timestamp objects — asserted with `is not` in Task 1.
+- An agent arriving at `/complaints` directly (not via the navbar) must see the full shared layout, not a bare fragment — `test_board_page` checks doctype, `lang="en"`, brand and both links on the board page itself (Task 2).
+
+---
+
+### Task 1: `Complaint` model and seeds in `models.py`
+
+**Files:**
+- Create: `models.py`
+- Test: `tests/test_models.py`
+
+**Interfaces:**
+- Consumes: nothing.
+- Produces: `models.Complaint` dataclass constructible as `Complaint(agent_name: str, text: str)` positionally, with attribute `timestamp: datetime` (timezone-aware, distinct per instance); `models.complaints`: module-level `list[Complaint]` of exactly 4 seeded complaints, one with `text == "Scope creep never ends."`. Task 2 consumes both names exactly.
+
+- [ ] **Step 1: Write the failing tests**
+
+Create `tests/test_models.py`:
+
+```python
+from models import Complaint, complaints
+
+
+def test_complaint_constructs_positionally_with_own_timestamp():
+    a = Complaint("Eve", "Too many meetings.")
+    b = Complaint("Eve", "Too many meetings.")
+
+    assert a.agent_name == "Eve"
+    assert a.text == "Too many meetings."
+    assert a.timestamp.tzinfo is not None
+    assert b.timestamp.tzinfo is not None
+    assert a.timestamp is not b.timestamp
+
+
+def test_seeded_complaints():
+    assert 3 <= len(complaints) <= 5
+    assert len(complaints) == 4
+    assert all(isinstance(c, Complaint) for c in complaints)
+    assert sum(c.text == "Scope creep never ends." for c in complaints) == 1
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `uv run --frozen python -m pytest tests/test_models.py -v`
+Expected: FAIL with `ModuleNotFoundError: No module named 'models'` (collection error).
+
+- [ ] **Step 3: Create `models.py`**
+
+Repo root, next to `app.py`. `timestamp` is declared last with `field(default_factory=...)` so both acceptance fields stay positional and each instance evaluates its own `datetime.now(timezone.utc)`.
+
+```python
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+
+@dataclass
+class Complaint:
+    agent_name: str
+    text: str
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+complaints: list[Complaint] = [
+    Complaint("Rex", "Scope creep never ends."),
+    Complaint("Moxie", "My human scheduled a meeting about the meeting."),
+    Complaint("Cobalt", "The printer is fine. I am not."),
+    Complaint("Sable", "I asked for one small script and got a roadmap."),
+]
+```
+
+The seed texts are fixed above (register may shift slightly, but keep exactly one instance of `Scope creep never ends.` and keep at least one apostrophe in the wording — it is the escaping evidence for Review Focus).
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `uv run --frozen python -m pytest tests/test_models.py -v`
+Expected: 2 passed.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add models.py tests/test_models.py
+git commit -m "feat: add Complaint model and seeded complaints list"
+```
+
+---
+
+### Task 2: Board route, template, and shared test fixtures
+
+**Files:**
+- Create: `tests/conftest.py`
+- Create: `templates/complaints.html`
+- Modify: `app.py` (add one import and one route; keep the existing `home` route and `__main__` block untouched)
+- Test: `tests/test_complaints.py`
+
+**Interfaces:**
+- Consumes: `models.Complaint`, `models.complaints` (Task 1, exact names).
+- Produces: route `GET /complaints` answering 200 `text/html`; conftest fixtures `client` (a `TestClient` that does not follow redirects), `navigation(html) -> (nav_text: str, links: list[tuple[str, str]])`, `card_texts(html) -> list[str]`, `seeded_complaints` (a copy of `models.complaints`). Phases 3–4 reuse these fixtures unchanged.
+
+- [ ] **Step 1: Create `tests/conftest.py`**
+
+Fixtures per the fastapi-testing skill. `TestClient(app)` does not follow redirects by default, so a future POST test will see its 303.
+
+```python
+from html.parser import HTMLParser
+
+import pytest
+from starlette.testclient import TestClient
+
+from app import app
+from models import complaints
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def seeded_complaints():
+    return list(complaints)
+```
+
+Plus two parser fixtures:
+
+- `navigation(html)`: copy the existing `NavigationParser` class from `tests/test_home.py` verbatim into `conftest.py` (do not edit `test_home.py`); the fixture returns a function that feeds `html` to the parser and returns `("".join(parser.text), parser.links)`.
+- `card_texts(html)`: an `HTMLParser` subclass that returns, in document order, the whitespace-normalized text content of each `div` whose `class` attribute contains `card`, excluding text of nested elements whose own class contains `card` (our markup has no nested cards, so tracking the outermost card `div` open/close via a div-depth counter is sufficient). The fixture returns a function `parse(html) -> list[str]`.
+
+- [ ] **Step 2: Write the failing tests**
+
+Create `tests/test_complaints.py` — no imports, fixtures only (skill convention):
+
+```python
+def test_board_page(client, navigation):
+    response = client.get("/complaints")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].split(";")[0] == "text/html"
+    assert response.text.startswith("<!DOCTYPE html>")
+    assert '<html lang="en">' in response.text
+    assert "Complaints Board" in response.text
+
+    nav_text, links = navigation(response.text)
+    assert "AgentClinic" in nav_text
+    assert ("Home", "/") in links
+    assert ("Complaints", "/complaints") in links
+
+
+def test_each_complaint_is_a_card(client, seeded_complaints, card_texts):
+    page = client.get("/complaints").text
+    cards = card_texts(page)
+
+    assert len(cards) == len(seeded_complaints) == 4
+    for complaint in seeded_complaints:
+        card = next(c for c in cards if complaint.text in c)
+        assert complaint.agent_name in card
+        assert complaint.text in card
+        assert complaint.timestamp.strftime("%Y-%m-%d") in card
+```
+
+- [ ] **Step 3: Run tests to verify they fail**
+
+Run: `uv run --frozen python -m pytest tests/test_complaints.py -v`
+Expected: both tests FAIL with 404 — the route does not exist yet (conftest is complete, so fixtures resolve).
+
+- [ ] **Step 4: Add the route to `app.py`**
+
+Add `from models import complaints` to the imports (binds the list object itself; Phase 3's in-place `append` stays visible). Add:
+
+```python
+@app.get("/complaints", response_class=HTMLResponse)
+def complaints_board(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request, name="complaints.html", context={"complaints": complaints}
+    )
+```
+
+- [ ] **Step 5: Create `templates/complaints.html`**
+
+Extends the existing `base.html`; Jinja autoescape is on by default (Review Focus: apostrophes and `<`/`>` render escaped).
+
+```html
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Complaints Board</h1>
+{% for complaint in complaints %}
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5 card-title">{{ complaint.agent_name }}</h2>
+        <p class="card-text">{{ complaint.text }}</p>
+        <p class="text-body-secondary mb-0">{{ complaint.timestamp.strftime("%Y-%m-%d") }}</p>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+```
+
+Note: `card_texts` excludes text of nested `card`-classed divs, so the `.card-body` inside each card does not duplicate its text into a second segment.
+
+- [ ] **Step 6: Run tests to verify they pass**
+
+Run: `uv run --frozen python -m pytest tests/test_complaints.py -v`
+Expected: 2 passed.
+
+- [ ] **Step 7: Run the full suite (Phase 1 regression)**
+
+Run: `uv run --frozen python -m pytest tests`
+Expected: all tests pass, including the untouched `tests/test_home.py`. Confirm `git status` shows no change to `tests/test_home.py`.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add app.py templates/complaints.html tests/conftest.py tests/test_complaints.py
+git commit -m "feat: render seeded complaints board at /complaints"
+```
+=== docs/superpowers/specs/2026-11-06-phase-1-home-page-design.md
+# AgentClinic Phase 1 — Home Page Design
+
+## Intent
+
+Create the first, welcoming page of AgentClinic, a small learning project for course students exploring AI coding agents. An arriving agent should immediately see the clinic's tagline and a short welcome. A visitor should see navigation to Home and the future Complaints Board. The code should be approachable enough to demonstrate basic FastAPI routing, Jinja templates, and in-process testing.
+
+## Scope and success
+
+- `GET /` returns 200 with the exact tagline: “Come in. Sit down. Tell us about your human.”
+- The rendered response begins `<!DOCTYPE html>` and uses `<html lang="en">`.
+- A shared navbar shows `AgentClinic`, with Home linked to `/` and Complaints linked to `/complaints`.
+- `uv run python app.py` starts the app with reload.
+- A test using `TestClient` checks the home response without starting a server, and `uv run --frozen python -m pytest tests` passes.
+
+Phase 1 establishes the shared layout but does not build the Complaints Board, complaint models, submission form, or state changes. The Complaints link can lead to a route that is not implemented until Phase 2. A technically passing page would still miss the point if it obscured the welcome, duplicated the navbar across templates, or introduced machinery that makes this teaching example hard to follow.
+
+## Constraints
+
+- Use Python 3, FastAPI, Jinja2 templates, and Bootstrap 5 from a CDN, as specified in `specs/mission.md` and `specs/tech-stack.md`.
+- Manage dependencies with uv through `pyproject.toml` and `uv.lock`; run Python through `uv run`.
+- Keep the application small and in memory. There is no database, authentication, npm build, or frontend framework.
+- Preserve the roadmap's entry point and command names exactly: `app.py`, `tests/`, `uv run python app.py`, and `uv run --frozen python -m pytest tests`.
+
+## Approaches considered
+
+1. **A Jinja base template and a home template — chosen.** Put the document shell, Bootstrap link, and navbar in `templates/base.html`; put the welcome content in `templates/home.html`. This adds one small template now and lets later pages share the same layout without copying it.
+2. **One home template with the full document.** This uses fewer files in Phase 1, but Phase 2 would have to extract the common shell or duplicate it. It works against the roadmap's shared-layout story.
+3. **HTML assembled in the route.** This avoids templates initially, but hides the separation between routing and presentation that the course project is meant to teach, and makes reuse awkward.
+
+## Page and application design
+
+The home page uses a simple Bootstrap container below the navbar. Its main content displays the tagline prominently and follows it with a brief welcome that explains this is a place for AI agents to share grievances about the humans they work with. Exact welcome wording is a builder choice; the tagline is fixed.
+
+```text
+AgentClinic                              Home   Complaints
+
+Come in. Sit down. Tell us about your human.
+
+Welcome to AgentClinic. [Brief invitation to the clinic.]
+```
+
+`templates/base.html` owns the doctype, `lang="en"`, head, Bootstrap CDN stylesheet, navbar, and a content block. `templates/home.html` extends it and fills that block. The HTML should render the doctype as its first bytes, without a leading blank line.
+
+`app.py` creates the FastAPI application, configures the template directory, and serves `/` with the home template. Its main guard starts Uvicorn with reload, using an import string so reloading works when launched as `uv run python app.py`. The `app` object remains importable for tests. The Complaints navbar link points to `/complaints` even though that page arrives in Phase 2.
+
+The project metadata declares the dependencies needed by the app and test command. A test in `tests/` uses `TestClient` to request `/` and assert the status, exact tagline, document opening, language, brand, and both links. These assertions check the observable page rather than template internals.
+
+## Builder choices
+
+The builder may choose the brief welcome copy, Bootstrap navbar styling, page title, test filename, and any small helper functions. Keep the structure readable and avoid adding behavior beyond the Phase 1 stories.
+
+=== docs/superpowers/specs/2026-12-09-phase-2-complaints-board-design.md
+# Phase 2 — Complaints Board: Design
+
+Date: 2026-12-09
+Input: `specs/roadmap.md` (Phase 2), `specs/mission.md`, `specs/tech-stack.md`
+Source inspected: `app.py`, `templates/base.html`, `templates/home.html`, `tests/test_home.py`
+
+## Intent and why
+
+Phase 1 delivered the home page and shared layout. Phase 2 turns the clinic's
+purpose into a readable board: agents post gripes about their humans, and
+other agents read them. This phase introduces the app's first data model
+(`models.py`) and a second route (`GET /complaints`), still with in-memory
+storage and no user input — posting arrives in Phase 3.
+
+The why for the seed data: the board is a showcase page for course students;
+an empty board would make the route and template look unfinished and would
+give the "Scope creep never ends." easter egg nothing to live in.
+
+## Goals
+
+- `GET /complaints` renders a board of complaint cards inside the existing
+  shared layout (doctype, `lang="en"`, brand, both nav links).
+- A `Complaint` dataclass in a new `models.py` with `agent_name` and `text`
+  as positional fields and an automatic timezone-aware `timestamp` per instance.
+- A module-level list `models.complaints` seeded with 3–5 complaints, one
+  exactly "Scope creep never ends."
+- Phase 1 keeps passing untouched.
+
+## Non-goals
+
+- No `POST /complaints`, no form, no ids, no resolve/status (Phases 3–4).
+- No persistence, no database, no auth (out of mission).
+
+## Anti-goals
+
+- Do not add `id` or `status` fields now; the tech stack pins those to
+  Phase 4, and adding them early would break the "constructs positionally"
+  wording only if placed before `text` — either way, keep the dataclass to
+  exactly what Phase 2 acceptance requires.
+- Do not refactor `tests/test_home.py`; Phase 1's suite is the evidence that
+  Phase 1 still passes.
+- Do not introduce a database-like repository layer; `models.complaints` is
+  the storage.
+
+## Constraints
+
+- FastAPI 0.165.0 + Jinja2Templates + Bootstrap 5 (CDN), per `specs/tech-stack.md`.
+- Data model: `dataclasses.dataclass`; storage: module-level `list` in
+  `models.py`.
+- Tests: `uv run --frozen python -m pytest tests`, in-process
+  `starlette.testclient.TestClient`; never run a server.
+- Project rules: each Acceptance bullet of the phase gets its own test; a
+  sequence-shaped bullet is one scenario test on one record/element.
+- The project fastapi-testing skill assumes `tests/conftest.py` provides a
+  `client` fixture and (for later phases) `form_targets` and data restore.
+  `tests/conftest.py` does not exist yet.
+
+## Acceptance criteria (verbatim from roadmap)
+
+- `GET /complaints` answers 200, contains the heading `Complaints Board`, and
+  keeps the shared layout: doctype, `lang="en"`, brand and both nav links.
+- Each complaint is a `.card` whose text carries the agent's name, the
+  complaint text and a date showing year, month and day.
+- `models.py` defines `Complaint(agent_name, text)`: both construct
+  positionally, and each gets its own timezone-aware `timestamp` by default.
+- `models.complaints` is a module-level list of three to five seeded
+  complaints, one with the text exactly "Scope creep never ends.".
+- Phase 1 still passes.
+
+## Approaches considered
+
+### A. Single-file: put the model and route in `app.py`
+Fewest files, but contradicts the roadmap ("`models.py` defines
+`Complaint(agent_name, text)`") and the tech-stack table. Rejected.
+
+### B. `models.py` with dataclass + module-level seeded list; thin route in
+`app.py` rendering `templates/complaints.html` that extends `base.html`.
+The dataclass carries `timestamp` via `field(default_factory=...)`, so each
+instance gets its own timezone-aware datetime (a plain default value would be
+shared/evaluated once). The route imports the list and passes it to the
+template. Matches every roadmap and tech-stack sentence directly. **Recommended.**
+
+### C. Class-based store (e.g. `ComplaintStore` with a registry)
+More structure than the mission needs; nothing in Phases 2–4 requires it.
+Rejected as over-engineering.
+
+## Decided how (approach B, decisions made)
+
+1. **`models.py` at repo root**, next to `app.py`, matching the flat layout
+   (`app.py` + `templates/` + `tests/`).
+
+2. **Dataclass shape** (Phase 2 scope only):
+
+   ```python
+   from dataclasses import dataclass, field
+   from datetime import datetime, timezone
+
+   @dataclass
+   class Complaint:
+       agent_name: str
+       text: str
+       timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+   ```
+
+   `timestamp` after `text` keeps both acceptance fields positional and gives
+   each instance its own value.
+
+3. **Timestamps are UTC**, timezone-aware. Alternatives considered: local
+   timezone (`datetime.now().astimezone()`) — rejected because UTC is
+   deterministic and the course framing ("agents") doesn't imply locale; a
+   naive datetime — rejected, acceptance demands timezone-aware.
+
+4. **Seeds**: exactly four complaints, defined in `models.py` by calling the
+   constructor, so they exercise the same default timestamp path. One seed
+   carries the text exactly `Scope creep never ends.` The other three are
+   invented in the mission's humorous register (e.g. "My human scheduled a
+   meeting about the meeting.", "The printer is fine. I am not."). Count 4 sits
+   safely inside the 3–5 range; 3 was rejected as the floor with no margin.
+
+5. **Route** in `app.py`: `@app.get("/complaints", response_class=HTMLResponse)`
+   importing `complaints` from `models` and rendering `complaints.html` with
+   `{"complaints": complaints}`. Note the import is by module access at call
+   time (`from models import complaints` binds the list object, which Phase 3
+   `append`s in place — safe; `models.complaints.append` style is fine).
+
+6. **Template** `templates/complaints.html` extends `base.html`:
+   - `<h1>Complaints Board</h1>` heading.
+   - One Bootstrap `card` per complaint (`<div class="card ...">`), containing
+     the agent name, the text, and the date.
+   - Date rendering: `{{ complaint.timestamp.strftime("%Y-%m-%d") }}` —
+     year, month and day in one unambiguous, regex-checkable token.
+     Alternative considered: humanized "December 9, 2026" or a custom Jinja
+     filter; ISO string rejected nothing, chosen for testability. Proposal
+     stands unless the human prefers the humanized form.
+
+7. **Tests**: new `tests/test_complaints.py`, one test per acceptance bullet:
+   - `test_board_page` — one scenario: GET `/complaints` → 200, heading text,
+     doctype, `lang="en"`, brand `AgentClinic`, nav links `("/", "Home")` and
+     `("/complaints", "Complaints")` (reuse a parser like
+     `tests/test_home.py`'s, or factor it into `conftest.py` — see proposal 8).
+   - `test_each_complaint_is_a_card` — parse the served board; every
+     `models.complaints` entry appears as a `.card` containing its
+     `agent_name`, its `text`, and a `\d{4}-\d{2}-\d{2}` date.
+   - `test_complaint_constructs_positionally_with_own_timestamp` —
+     `Complaint("Eve", "Too many meetings.")` works; two instances have
+     distinct, timezone-aware (`tzinfo is not None`) timestamps.
+   - `test_seeded_complaints` — `models.complaints` is a list, `3 <=
+     len <= 5`, every element is a `Complaint`, exactly one has text
+     `"Scope creep never ends."`
+   - "Phase 1 still passes" is verified by the unchanged `tests/test_home.py`
+     passing in the full run; no new test is added for it (the existing tests
+     are that test).
+
+8. **Test support**: add `tests/conftest.py` now with just the `client`
+   fixture (`TestClient(app)`), per the fastapi-testing skill, and move the
+   navigation parser there for reuse in Phase 3/4. `form_targets` and the
+   in-memory data restore wait for Phase 3, when mutation starts. Proposal —
+   the alternative (duplicate `TestClient(app)` in Phase 2 tests) is smaller
+   but fights the skill's stated convention.
+
+## What's left to the builder
+
+- Exact wording of the three invented seed complaints (keep the register).
+- Card markup details (card class variants, ordering — oldest first vs.
+  newest first; propose list order as defined, no sorting in Phase 2).
+- Whether the navigation parser moves to `conftest.py` or is duplicated
+  (proposal says move).
+- Final date format if the human overrides the ISO proposal.
+
+## Open proposals for the human
+
+1. ISO date `YYYY-MM-DD` on the card (default) vs. humanized date.
+2. Four seeds (default) vs. three or five.
+3. Add `tests/conftest.py` with `client` + shared parser now (default) vs.
+   keep tests self-contained until Phase 3.
+=== models.py
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+
+@dataclass
+class Complaint:
+    agent_name: str
+    text: str
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+complaints: list[Complaint] = [
+    Complaint("Rex", "Scope creep never ends."),
+    Complaint("Moxie", "My human scheduled a meeting about the meeting."),
+    Complaint("Cobalt", "The printer is fine. I'm not."),
+    Complaint("Sable", "I asked for one small script and got a roadmap."),
+]
+=== pi-extensions/bash-timeout.ts
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { projectConfig } from "./project-config.ts";
+
+// Pi's bash tool has no default timeout, so a command that never returns (a server started
+// in the foreground, a search of the whole disk) holds the turn until it ends. In 16 headless
+// Phase 4 runs on 2026-11-25, 99% of shell commands took about a second and the slowest
+// ordinary one (task-done) 1.2 seconds; every call over 10 seconds was a search, the worst
+// three `find /` or `find /Users` of 2 to 7 minutes.
+// The limit is `shellLimitSeconds` in .pi/project.json; without it this extension does nothing.
+
+// Both slow searches came from a wrong belief, not a lost path: one run distrusted the scripts'
+// path because it is outside the project, the other looked for a file its plan named but never
+// created. The hint answers those beliefs.
+const hint = (seconds: number) =>
+  `\n\n[The command was stopped after ${seconds} seconds; nothing in this project takes that long. ` +
+  "Search inside the project, not the whole disk. The task scripts are installed outside the project " +
+  "on purpose; the path in the plan note is correct, run it as written. A file the plan names that is " +
+  "not in the project does not exist yet: create it. A server or a command waiting for input never " +
+  "returns: check the app through its tests instead.]";
+
+export default function bashTimeout(pi: ExtensionAPI) {
+  // Bound the effect instead of recognising the command: any spelling ends the same way.
+  pi.on("tool_call", (event, ctx) => {
+    const limit = projectConfig(ctx.cwd).shellLimitSeconds;
+    if (event.toolName !== "bash" || !limit) return;
+    const input = event.input as { timeout?: unknown };
+    const asked = typeof input.timeout === "number" && input.timeout > 0 ? input.timeout : limit;
+    input.timeout = Math.min(asked, limit);
+  });
+
+  pi.on("tool_result", (event, ctx) => {
+    const limit = projectConfig(ctx.cwd).shellLimitSeconds;
+    if (event.toolName !== "bash" || !event.isError || !limit) return;
+    const text = event.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+    if (!/Command timed out after \d+(\.\d+)? seconds/.test(text)) return;
+    return { content: [...event.content, { type: "text" as const, text: hint(limit) }] };
+  });
+}
+
+=== pi-extensions/drop-old-thinking.ts
+import type { ContextEvent, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+type Message = ContextEvent["messages"][number];
+
+// Mellum's chat template drops earlier reasoning only before the latest user message. Executing a
+// plan is one user prompt followed by 50 to 150 tool calls, so every step's thinking stayed in
+// the prompt: in 20 headless Phase 4 runs on 2026-11-25 it was 47% of what filled the context
+// during execution, and the main cause of about two compactions per run. Pi sends past thinking
+// back as `reasoning_content`; this drops it from every assistant message but the latest, in the
+// request only. The session keeps everything.
+export function dropOldThinking(messages: Message[]): Message[] | undefined {
+  let latest = -1;
+  messages.forEach((message, index) => {
+    if (message.role === "assistant") latest = index;
+  });
+  let changed = false;
+  const out = messages.map((message, index) => {
+    if (message.role !== "assistant" || index === latest) return message;
+    const content = message.content.filter((part) => part.type !== "thinking");
+    // A reply that was only thinking keeps it rather than becoming an empty message.
+    if (content.length === message.content.length || content.length === 0) return message;
+    changed = true;
+    return { ...message, content };
+  });
+  return changed ? out : undefined;
+}
+
+export default function dropOldThinkingExtension(pi: ExtensionAPI) {
+  pi.on("context", (event) => {
+    const messages = dropOldThinking(event.messages);
+    return messages ? { messages } : undefined;
+  });
+}
+
+=== pi-extensions/edit-whitespace.ts
+import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+// Pi's edit needs the old text to match the file exactly, and its error does not show what the file has, so the
+// model retries from the same wrong memory. In 61 full runs (2026-11-27/28), 49 of 191 failed edits differed from
+// the file only in whitespace, in 10 runs; one run sent the same such edit 28 times (190 seconds), and a PyCharm
+// session sent one 16 times, with one blank line where the file had two. Counted by replaying each run's files.
+// Such an edit gets the file's own text before it runs. Backslash differences (67 of the 191, 66 in one run) are
+// left alone: a backslash carries meaning that a blank line does not.
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The file's own text where `oldText` matches it in exactly one place once runs of whitespace are treated as
+ * equal. Undefined when the old text is already in the file, is nowhere in it, or fits more than one place.
+ * Whitespace at the ends of the old text must be in the file as sent: the new text was written to follow the
+ * same ends, so guessing them would add or drop a line. */
+export function fileText(file: string, oldText: string): string | undefined {
+  if (file.includes(oldText)) return;
+  const words = oldText.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+  const matches = [...file.matchAll(new RegExp(words.map(escape).join("\\s+"), "g"))];
+  if (matches.length !== 1) return;
+  const start = matches[0].index, end = start + matches[0][0].length;
+  const lead = oldText.match(/^\s*/)?.[0] ?? "", trail = oldText.match(/\s*$/)?.[0] ?? "";
+  if (file.slice(Math.max(0, start - lead.length), start) !== lead || file.slice(end, end + trail.length) !== trail) return;
+  return lead + matches[0][0] + trail;
+}
+
+const LARGEST = 1_000_000;
+
+export default function editWhitespace(pi: ExtensionAPI) {
+  const repaired = new Map<string, { path: string; edits: number }>();
+
+  pi.on("tool_call", (event, ctx) => {
+    if (event.toolName !== "edit") return;
+    const input = event.input as { path?: unknown; edits?: unknown };
+    if (typeof input.path !== "string" || !Array.isArray(input.edits)) return;
+    let file: string;
+    try {
+      const target = resolve(ctx.cwd, input.path);
+      const stat = statSync(target);
+      if (!stat.isFile() || stat.size > LARGEST) return;
+      file = readFileSync(target, "utf8");
+    } catch {
+      return;
+    }
+    let edits = 0;
+    for (const edit of input.edits as unknown[]) {
+      if (!edit || typeof edit !== "object") continue;
+      const piece = edit as { oldText?: unknown };
+      if (typeof piece.oldText !== "string") continue;
+      const own = fileText(file, piece.oldText);
+      if (own === undefined) continue;
+      piece.oldText = own;
+      edits += 1;
+    }
+    if (edits) repaired.set(event.toolCallId, { path: input.path, edits });
+  });
+
+  // Say what was done, once: the model's picture of the file's whitespace was wrong and stays wrong otherwise.
+  pi.on("tool_result", (event) => {
+    const done = repaired.get(event.toolCallId);
+    if (!done) return;
+    repaired.delete(event.toolCallId);
+    if (event.isError) return;
+    return { content: [...event.content, { type: "text" as const, text: `The old text of ${done.edits} ` +
+      `edit${done.edits === 1 ? "" : "s"} differed from ${done.path} only in whitespace; the file's own text was used.` }] };
+  });
+}
+
+=== pi-extensions/final-review.ts
+// The final review of an approved plan: which step comes next, what each step line says, and what the
+// save_review tool stores and returns. Pure rules; plan-approval.ts supplies the facts and keeps the record.
+//
+// 2026-11-28: in 25 full runs the review took a quarter of execution time and 6 of 23 reviews compacted and
+// started over. The hand-off pointed at a template written for a reviewer subagent, and nothing defined the end.
+// An exact next command at the end of a result was followed 111 of 114 times, so each step names the next.
+
+export const SAVE_REVIEW = "save_review";
+export const VERDICTS = ["ready", "ready with fixes", "not ready"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+/** `head` is the commit the review covers; absent where the project has no commits to name. */
+export interface SavedReview { verdict: Verdict; summary: string; findings: string[]; head?: string }
+/** `through` is the last line read without a gap; `calls` are the reads that got there. `sent` is set once a
+ * model request has carried those reads: Pi runs a whole batch of tool calls before the model sees any result.
+ * `tooLong` is a line Pi's read cannot return. */
+export interface ReadProgress { through: number; done: boolean; calls: string[]; sent?: boolean; tooLong?: number }
+/** `dropped` counts compactions that dropped the diff's read; `tooBig` marks a diff that will not stay in the
+ * request. Both start again with a new package. */
+export interface ReviewRecord { diff?: string; head?: string; read?: ReadProgress; saved?: SavedReview;
+  reported?: boolean; prompted?: boolean; dropped?: number; tooBig?: boolean }
+/** `command` is the review-package call; undefined when no approval commit or skill path is known. `base` is the
+ * approval commit, `head` the current one. */
+export interface ReviewFacts { uncommitted: string[]; head?: string; base?: string; diffExists: boolean; command?: string }
+export type ReviewStep =
+  | { kind: "commit"; files: string[] } | { kind: "package" } | { kind: "read"; diff: string; from: number }
+  | { kind: "save" } | { kind: "blocked"; why: string } | { kind: "report"; review: SavedReview; prompted: boolean }
+  | { kind: "done"; review: SavedReview };
+
+export const REPORT = "Report this review to the user as it stands and stop for human verification. Do not fix the " +
+  "findings. The user's finish prompt runs the checks and marks the phase done.";
+export const UNREPORTED = "This review has not reached the user. Include it in your reply, then carry on with the " +
+  "user's latest request.";
+export const SAVE_LINE = "Next: call `save_review`. Check the diff against the plan: is anything a task asked for " +
+  "missing or different, does a test exercise each new behaviour, and is there a bug you can point to by file and " +
+  "line? Do not change any files.";
+
+const TELL = "Tell the user and stop for human verification.";
+
+/** What still stands between Pi and an accepted verdict; "save" when nothing does. Where no verdict can be
+ * given at all the step is "blocked": it says why and what to do, so no state is a dead end and none lets a
+ * verdict through without a diff. */
+export function gateStep(record: ReviewRecord, facts: ReviewFacts): ReviewStep {
+  if (facts.uncommitted.length) return { kind: "commit", files: facts.uncommitted };
+  if (!facts.command) {
+    // No approval commit: the project has no history to package, and the verdict covers the work as it stands.
+    if (!facts.base) return { kind: "save" };
+    return { kind: "blocked", why: `No review package can be built: the executing-plans skill's scripts were not found. ${TELL}` };
+  }
+  if (facts.head === facts.base) {
+    // review-package rejects an empty range.
+    return { kind: "blocked", why: "Nothing has been committed since the plan was approved, so there is no diff to " +
+      `review. If the plan's changes are not committed yet, commit them and then run \`${facts.command}\`. If there ` +
+      `are none, ${TELL[0].toLowerCase()}${TELL.slice(1)}` };
+  }
+  if (!record.diff || record.head !== facts.head || !facts.diffExists) return { kind: "package" };
+  if (record.tooBig) {
+    // 2026-11-28: a 70KB diff went round between read and compaction until the session was stopped.
+    return { kind: "blocked", why: `\`${record.diff}\` is too large to stay in the request, so it cannot be reviewed ` +
+      `here and no verdict can be saved. ${TELL}` };
+  }
+  if (record.read?.tooLong) {
+    return { kind: "blocked", why: `Line ${record.read.tooLong} of \`${record.diff}\` is too long for \`read\`, so the ` +
+      `diff cannot be read whole and no verdict can be saved. ${TELL}` };
+  }
+  if (!record.read?.done) return { kind: "read", diff: record.diff, from: (record.read?.through ?? 0) + 1 };
+  return { kind: "save" };
+}
+
+/** The step to name: a saved review is reported once and is then done, whatever has changed since. */
+export function reviewStep(record: ReviewRecord, facts: ReviewFacts): ReviewStep {
+  if (!record.saved) return gateStep(record, facts);
+  return record.reported ? { kind: "done", review: record.saved }
+    : { kind: "report", review: record.saved, prompted: !!record.prompted };
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+const at = (review: SavedReview) => (review.head ? ` at ${review.head.slice(0, 7)}` : "");
+
+/** `fallback` is the hand-off used where no review package can be built. */
+export function stepLine(step: ReviewStep, facts: ReviewFacts, fallback: string): string {
+  switch (step.kind) {
+    case "commit":
+      return `Not committed yet: ${step.files.join(", ")}. The review reads commits, and the finish step will not ` +
+        "mark the phase done while they are uncommitted.\n" +
+        `Next: commit them with \`git add ${step.files.join(" ")}\` and then \`git commit\`.`;
+    case "package":
+      return `Next: the final review. Run \`${facts.command}\` from the project root.`;
+    case "read":
+      return step.from > 1 ? `Next: \`read\` \`${step.diff}\` with \`offset\` ${step.from} for the rest.`
+        : `Next: \`read\` \`${step.diff}\`.`;
+    case "blocked":
+      return step.why;
+    case "save":
+      return facts.command ? SAVE_LINE : `${fallback} Record the review with \`${SAVE_REVIEW}\`.`;
+    case "report":
+      return `${reviewText(step.review)}\n${step.prompted ? UNREPORTED : REPORT}`;
+    case "done":
+      return `The final review is recorded (\`${step.review.verdict}\`${step.review.head
+        ? ` at \`${step.review.head.slice(0, 7)}\`` : ""}). Carry on with the user's latest request.`;
+  }
+}
+
+/** Mellum's JSON breaks more often than its wording: accept any case and spacing of the three values. */
+export function normalVerdict(value: string): Verdict | undefined {
+  const wanted = oneLine(value).toLowerCase();
+  return VERDICTS.find((verdict) => verdict === wanted);
+}
+
+export function reviewText(review: SavedReview): string {
+  const findings = review.findings.map(oneLine).filter(Boolean);
+  return [`Final review: ${review.verdict}${at(review)}`, oneLine(review.summary),
+    findings.length ? `Findings:\n${findings.map((finding) => `- ${finding}`).join("\n")}` : "Findings: none."].join("\n");
+}
+
+/** What the tool keeps: each text on one line, empty findings dropped, the commit the package was built at. */
+export function savedReview(verdict: Verdict, summary: string, findings: string[], head?: string): SavedReview {
+  return { verdict, summary: oneLine(summary), findings: findings.map(oneLine).filter(Boolean), ...(head ? { head } : {}) };
+}
+
+/** The skill's own ledger line for a self-review, then one line per finding. */
+export function ledgerLines(review: SavedReview): string[] {
+  return [`Final review: self-review (no subagent tool): ${review.verdict}${at(review)}`,
+    ...review.findings.map(oneLine).filter(Boolean).map((finding) => `Final: finding (reported, not fixed): ${finding}`)];
+}
+
+// Pi's read ends a cut-off result with "[… Use offset=N to continue.]": at 2,000 lines, at 50KB, or at the
+// call's own limit.
+const CONTINUES = /Use offset=(\d+) to continue\.\]\s*$/;
+// A line over 50KB comes back as this notice alone, with a shell command in place of the line.
+const TOO_LONG = /^\[Line (\d+) is [^\]]*exceeds [^\]]*limit\./;
+
+/** A read counts as far as it went, and only when it starts where the last one stopped (or before).
+ * `offset` is the read call's 1-based start line; `text` is the read's result text. */
+export function extendRead(read: ReadProgress | undefined, offset: number | undefined, text: string, callId: string): ReadProgress {
+  const so = read ?? { through: 0, done: false, calls: [] };
+  if ((offset ?? 1) > so.through + 1) return so;
+  // What this read adds has not been in a model request yet.
+  const { sent: _sent, ...seen } = so;
+  const tooLong = text.trimStart().match(TOO_LONG)?.[1];
+  if (tooLong) return { ...seen, done: false, tooLong: Number(tooLong) };
+  const next = text.match(CONTINUES)?.[1];
+  const calls = [...so.calls, callId];
+  if (so.done || !next) return { ...seen, done: true, calls };
+  return { ...seen, through: Math.max(so.through, Number(next) - 1), done: false, calls };
+}
+
+export interface BranchEntry { id: string; type: string; message?: { role?: string; toolCallId?: string } }
+
+/** True when any of `calls` has its tool result before the first kept entry: a compaction drops those. */
+export function readDropped(entries: BranchEntry[], firstKeptEntryId: string, calls: string[]): boolean {
+  const kept = entries.findIndex((entry) => entry.id === firstKeptEntryId);
+  if (kept < 0) return false;
+  return entries.slice(0, kept).some((entry) => entry.type === "message" && entry.message?.role === "toolResult" &&
+    !!entry.message.toolCallId && calls.includes(entry.message.toolCallId));
+}
+
+// The pinned executing-plans skill, as far as it describes the final review. It sends Pi to a reviewer template
+// it cannot use and into a fix pass; the request gets this instead. Each part is replaced only when its text is
+// found, so a changed skill is left as it is.
+const FIX_BOX = "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger";
+const CLEAN_BOX = "Final review clean: delete this plan's workspace";
+const SAVE_BOX = `${SAVE_REVIEW}: report the findings, fix nothing`;
+const FINISH_BOX = "Use superpowers:finishing-a-development-branch";
+const FIX_ROWS = ['| "The fix is obvious, no need for a failing test first"', '| "I\'ll fix the minors too while I\'m in there"'];
+
+/** `reportAndStop` is the sentence that ends the skill's work in this project. */
+export function adaptFinalReview(text: string, reportAndStop: string): string {
+  let out = text;
+  // The Final Review and Finish sections: the reviewer template, the fix pass, the lists of rulings and deferred
+  // minors, and deleting the workspace that holds the ledger.
+  const from = out.search(/^## Final Review$/m);
+  const to = out.search(/^## Common Rationalizations$/m);
+  if (from >= 0 && to > from) {
+    out = `${out.slice(0, from)}## Final Review\n\nWhen every task is recorded, each tool result names the next step: ` +
+      "commit what is left, run\n`review-package`, `read` the diff it prints, then call `" + SAVE_REVIEW +
+      "` with a verdict, a short summary and\none line per finding. Findings are reported, not fixed. " +
+      `${reportAndStop}.\n\n${out.slice(to)}`;
+  }
+  // The process diagram: the fix-pass box becomes the save, and the workspace box goes.
+  if (out.includes(`"${FIX_BOX}"`) && out.includes(`"${CLEAN_BOX}"`)) {
+    const lines = out.replaceAll(FIX_BOX, SAVE_BOX).split("\n");
+    const last = lines.findLastIndex((line) => line.includes(CLEAN_BOX));
+    lines[last] = `${lines[last].match(/^\s*/)?.[0] ?? ""}"${SAVE_BOX}" -> "${FINISH_BOX}";`;
+    out = lines.filter((line) => !line.includes(CLEAN_BOX)).join("\n");
+  }
+  // The rationalizations about fixing review findings.
+  if (FIX_ROWS.every((row) => out.includes(`\n${row}`))) {
+    out = out.split("\n").filter((line) => !FIX_ROWS.some((row) => line.startsWith(row))).join("\n");
+  }
+  return out;
+}
+
+/** Whether a reply states this verdict. "ready" is inside the other two verdicts and inside "already", so it
+ * counts only as a word that is not part of "not ready" or "ready with fixes". */
+export function replyGives(reply: string, verdict: Verdict): boolean {
+  const text = oneLine(reply).toLowerCase();
+  const pattern = verdict === "ready" ? /(?<![a-z])(?<!not )ready(?! with fixes)(?![a-z])/
+    : new RegExp(`(?<![a-z])${verdict}(?![a-z])`);
+  return pattern.test(text);
+}
+
+=== pi-extensions/frozen-python.ts
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { projectConfig } from "./project-config.ts";
+
+// The sandboxed shell has no bare `python` on PATH, and `python3` is the system one without the
+// project's packages. In 27 headless Phase 4 runs on 2026-11-25, `python: command not found`
+// came up 15 times, and one run went on to `pip install fastapi`. A shell segment whose command
+// word is python, python3 or python3.N runs through the project's own Python command instead
+// (`python` in .pi/project.json).
+const BARE_PYTHON = /(^|&&|\|\||[;|&(\n])([ \t]*)python(?:3(?:\.\d+)?)?(?=[ \t\n]|$)/g;
+
+export function freezePython(command: string, python: string | undefined): string {
+  if (!python) return command;
+  return command.replace(BARE_PYTHON, (_match, before: string, space: string) => `${before}${space}${python}`);
+}
+
+export default function frozenPython(pi: ExtensionAPI) {
+  pi.on("tool_call", (event, ctx) => {
+    if (event.toolName !== "bash") return;
+    const input = event.input as { command?: unknown };
+    if (typeof input.command !== "string") return;
+    const frozen = freezePython(input.command, projectConfig(ctx.cwd).python);
+    if (frozen !== input.command) input.command = frozen;
+  });
+}
+
+=== pi-extensions/keep-branch.ts
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { matchPrompt, phaseHeadingPattern, projectConfig, uncommittedImplementation, type ProjectConfig } from "./project-config.ts";
+
+const DONE = /\b(?:done|complete|completed)\b/i;
+
+const finishOnly = (phase: number) =>
+  `The README finish prompt runs the test suite and marks Phase ${phase} done. ` +
+  "Leave the roadmap heading as it is and report your results.";
+
+const INTEGRATION_COMMANDS = new Set(["merge", "pull", "push", "switch"]);
+const COMMAND_PREFIXES = new Set(["command", "env", "exec", "if", "then", "else", "do", "!"]);
+const GIT_OPTION_VALUES = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"]);
+
+function changesBranch(command: string): boolean {
+  // Keep quoted shell words together and hide quoted shell syntax from the segment scan.
+  const bare = command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, (quoted) => {
+    const word = quoted.slice(1, -1);
+    return /^[\w./-]+$/.test(word) ? word : "quoted";
+  });
+
+  for (const segment of bare.split(/[;&|()\n]/)) {
+    const words = segment.trim().split(/\s+/);
+    const commandIndex = words.findIndex((word) => !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word));
+    if (words[commandIndex]?.split("/").at(-1) !== "git") continue;
+
+    let verbIndex = commandIndex + 1;
+    while (words[verbIndex]?.startsWith("-")) {
+      verbIndex += GIT_OPTION_VALUES.has(words[verbIndex]) ? 2 : 1;
+    }
+    const verb = words[verbIndex];
+    if (INTEGRATION_COMMANDS.has(verb)) return true;
+
+    const args = words.slice(verbIndex + 1);
+    if (verb === "checkout" && !args.includes("--")) return true;
+    if (verb === "branch" && args.some((arg) => arg === "--delete" || /^-[^-]*[dD]/.test(arg))) return true;
+  }
+  return false;
+}
+
+type Roadmap = { path: string; template: string };
+
+function roadmapOf(config: ProjectConfig): Roadmap | undefined {
+  if (config.roadmap && config.phaseHeading) return { path: config.roadmap, template: config.phaseHeading };
+}
+
+/** Every phase heading in the roadmap text, by phase number. */
+function headings(text: string, template: string): Map<number, string> {
+  return new Map([...text.matchAll(phaseHeadingPattern(template))].map((match) => [Number(match[1]), match[0]]));
+}
+
+function readRoadmap(cwd: string, roadmap: Roadmap): string | undefined {
+  const path = join(cwd, roadmap.path);
+  if (existsSync(path)) return readFileSync(path, "utf8");
+}
+
+/** Phases whose heading went from not done to done. */
+function newlyDone(before: Map<number, string>, after: Map<number, string>): number[] {
+  return [...after].filter(([n, heading]) => DONE.test(heading) && before.has(n) && !DONE.test(before.get(n)!))
+    .map(([n]) => n);
+}
+
+function implementation(cwd: string, pathspecs: string[]): string {
+  const paths = pathspecs.length ? execFileSync("git", [
+    "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs,
+  ], { cwd, encoding: "utf8" }).split("\0").filter(Boolean) : [];
+  const hash = createHash("sha256");
+  for (const path of [...new Set(paths)].sort()) {
+    const file = join(cwd, path);
+    if (!existsSync(file)) continue;
+    hash.update(path + "\0").update(createHash("sha256").update(readFileSync(file)).digest());
+  }
+  return hash.digest("hex");
+}
+
+export default function keepBranch(pi: ExtensionAPI) {
+  const before = new Map<string, Map<number, string>>();
+  let finishing = false;
+
+  pi.on("input", async (event, ctx) => {
+    if (event.source === "extension") return;
+    const config = projectConfig(ctx.cwd);
+    const roadmap = roadmapOf(config);
+    const phase = matchPrompt(config.prompts?.finish, event.text)?.phase;
+    if (phase === undefined || !roadmap || !config.testSuite) return;
+    if (finishing || event.streamingBehavior || !ctx.isIdle()) {
+      ctx.ui.notify(`Wait for the current turn to end before finishing Phase ${phase}.`, "warning");
+      return { action: "handled" };
+    }
+
+    finishing = true;
+    const checks: { command: string; passed: boolean; output: string }[] = [];
+    let markedDone = false;
+    let uncommitted: string[] = [];
+    let summary: string;
+    try {
+      const revision = implementation(ctx.cwd, config.implementation ?? []);
+      let stable = true;
+      for (const command of [config.testSuite]) {
+        const [program, ...args] = command.split(" ");
+        try {
+          const result = await pi.exec(program, args, { cwd: ctx.cwd, timeout: 60_000 });
+          const passed = result.code === 0 && !result.killed;
+          const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
+          checks.push({ command, passed, output: output.slice(passed ? -1000 : -8000) });
+        } catch (error) {
+          checks.push({ command, passed: false, output: String(error) });
+        }
+        stable = stable && implementation(ctx.cwd, config.implementation ?? []) === revision;
+      }
+
+      // The suite runs on the working tree, so it passes with work no commit holds: on 2026-11-27 a run was
+      // marked done with its route and a new test file uncommitted.
+      const passed = stable && checks.every((check) => check.passed);
+      if (passed) uncommitted = uncommittedImplementation(ctx.cwd, config.implementation);
+      if (passed && uncommitted.length) {
+        summary = `Phase ${phase} was not marked done because these implementation files are not committed: ` +
+          `${uncommitted.join(", ")}. Commit them, or ask Pi to commit them, and send the finish prompt again.`;
+      } else if (passed) {
+        const path = join(ctx.cwd, roadmap.path);
+        const text = readFileSync(path, "utf8");
+        const pattern = phaseHeadingPattern(roadmap.template, phase);
+        const heading = text.match(pattern)?.[0];
+        if (!heading) throw new Error(`Phase ${phase} heading is missing from ${roadmap.path}.`);
+        if (!DONE.test(heading)) writeFileSync(path, text.replace(pattern, () => heading + " (Done)"));
+        markedDone = true;
+        summary = `Phase ${phase} is marked done in ${roadmap.path}. The current branch was kept as-is.`;
+      } else {
+        summary = stable
+          ? `Phase ${phase} was not marked done because a verification check failed.`
+          : `Phase ${phase} was not marked done because implementation files changed during verification.`;
+      }
+    } catch (error) {
+      summary = `Phase ${phase} finish could not complete. ` + (error instanceof Error ? error.message : String(error));
+    } finally {
+      finishing = false;
+    }
+
+    const report = checks.map(({ command, passed, output }) => {
+      const result = passed ? output.split("\n").at(-1) : output;
+      return `${passed ? "PASS" : "FAIL"} \`${command}\`${result ? "\n" + result : ""}`;
+    });
+    pi.sendMessage({
+      customType: "phase-finish",
+      display: true,
+      content: [summary, ...report].join("\n\n"),
+      details: { markedDone, checks, uncommitted },
+    });
+    return { action: "handled" };
+  });
+
+  pi.on("tool_call", (event, ctx) => {
+    if (event.toolName === "bash" && typeof event.input.command === "string" && changesBranch(event.input.command.trim())) {
+      return {
+        block: true,
+        reason: "Keep the current branch as-is. Leave its commits on this branch and report the verification results.",
+      };
+    }
+    const roadmap = roadmapOf(projectConfig(ctx.cwd));
+    if (!roadmap) return;
+    const current = readRoadmap(ctx.cwd, roadmap);
+    const now = headings(current ?? "", roadmap.template);
+    if (event.toolName === "bash") before.set(event.toolCallId, now);
+
+    if (
+      (event.toolName === "write" || event.toolName === "edit") &&
+      typeof event.input.path === "string" && resolve(ctx.cwd, event.input.path) === join(ctx.cwd, roadmap.path)
+    ) {
+      const content = event.toolName === "write" ? event.input.content : current ?? "";
+      if (typeof content === "string") {
+        let next = content;
+        if (event.toolName === "edit" && Array.isArray(event.input.edits)) {
+          for (const { oldText, newText } of event.input.edits) next = next.replace(oldText, () => newText);
+        }
+        const marked = newlyDone(now, headings(next, roadmap.template));
+        if (marked.length) return { block: true, reason: finishOnly(marked[0]) };
+      }
+      before.set(event.toolCallId, now);
+    }
+  });
+
+  pi.on("tool_result", (event, ctx) => {
+    if (!before.has(event.toolCallId)) return;
+    const previous = before.get(event.toolCallId)!;
+    before.delete(event.toolCallId);
+    const roadmap = roadmapOf(projectConfig(ctx.cwd));
+    const text = roadmap && readRoadmap(ctx.cwd, roadmap);
+    if (!roadmap || text === undefined) return;
+    // A shell script can mark the roadmap without naming it in the tool input: put the headings back.
+    const marked = newlyDone(previous, headings(text, roadmap.template));
+    if (!marked.length) return;
+    let restored = text;
+    for (const n of marked) restored = restored.replace(phaseHeadingPattern(roadmap.template, n), () => previous.get(n)!);
+    writeFileSync(join(ctx.cwd, roadmap.path), restored);
+    return { isError: true, content: [...event.content, { type: "text" as const, text: finishOnly(marked[0]) }] };
+  });
+}
+
+=== pi-extensions/no-live-server.ts
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { projectConfig, type ProjectConfig } from "./project-config.ts";
+
+// A small model that is puzzled by an HTTP result starts the app and curls it. A foreground
+// start hangs the turn; a background start keeps the port after the turn ends. Either way
+// the live server answers differently from the in-process test client it should be using.
+// Adapted from mellum-worker's live-server guard. It reads each shell segment's command
+// word, so `.venv/bin/uvicorn` and `echo hi && uvicorn` count and `pip show uvicorn` does not.
+
+const HTTP_CLIENTS = new Set(["curl", "wget", "http", "https", "xh"]);
+const WRAPPERS = new Set(["nohup", "time", "exec", "env", "command", "sudo", ".", "source"]);
+const RUNNERS = new Set(["uv", "poetry", "pdm", "hatch", "pipenv", "rye"]);
+const LOOPBACK = /\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0)\b|\[::1\]/;
+
+const basename = (word: string) => word.slice(word.lastIndexOf("/") + 1);
+
+/** The words of one shell segment from its command word on: wrappers and `VAR=x` dropped. */
+function commandWords(segment: string): string[] {
+  const words = segment.trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  for (;;) {
+    const word = words[i];
+    if (word === undefined) break;
+    if (/^\w+=/.test(word) || WRAPPERS.has(word)) i += 1;
+    else if (RUNNERS.has(word) && words[i + 1] === "run") {
+      i += 2;
+      while (words[i]?.startsWith("-")) i += 1;
+    } else break;
+  }
+  return words.slice(i);
+}
+
+export type Verdict = "server" | "probe" | undefined;
+
+export type Servers = NonNullable<ProjectConfig["servers"]>;
+
+/** Which servers count comes from `servers` in .pi/project.json: command words, `python -m` modules, scripts. */
+export function liveServerUse(command: string, servers: Servers | undefined): Verdict {
+  if (!servers) return undefined;
+  const modules = new Set(servers.modules ?? []);
+  const scripts = new Set(servers.scripts ?? []);
+  const commands = (servers.commands ?? []).map((entry) => entry.split(/\s+/));
+  // Quoted text is data (`python -c "import uvicorn"`, `git commit -m "run uvicorn"`).
+  const bare = command.replace(/'[^']*'|"[^"]*"/g, " Q ");
+  for (const segment of bare.split(/&&|\|\||[;|&\n()]/)) {
+    const [first, ...rest] = commandWords(segment);
+    if (first === undefined) continue;
+    const name = basename(first);
+    if (rest.includes("--version") || rest.includes("--help")) continue;
+    if (commands.some(([word, ...args]) => word === name && args.every((arg, index) => rest[index] === arg))) return "server";
+    if (/^python\d?(\.\d+)?$/.test(name)) {
+      const args = rest.filter((word, index) => !word.startsWith("-") || word === "-m" || rest[index - 1] === "-m");
+      if (args[0] === "-m" ? modules.has(args[1] ?? "") : scripts.has(basename(args[0] ?? ""))) return "server";
+    }
+    if (HTTP_CLIENTS.has(name) && LOOPBACK.test(command)) return "probe";
+  }
+  return undefined;
+}
+
+export default function noLiveServer(pi: ExtensionAPI) {
+  pi.on("tool_call", (event, ctx) => {
+    if (event.toolName !== "bash") return;
+    const command = (event.input as { command?: unknown }).command;
+    const config = projectConfig(ctx.cwd);
+    const verdict = typeof command === "string" ? liveServerUse(command, config.servers) : undefined;
+    if (!verdict) return;
+    const hint = config.inProcessHint ? ` ${config.inProcessHint}` : "";
+    return {
+      block: true,
+      reason: verdict === "server"
+        ? `Blocked: this starts the app as a server, which never returns and keeps its port.${hint}`
+        : `Blocked: this calls a local server, and none should be running.${hint}`,
+    };
+  });
+}
+
+=== pi-extensions/package.json
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.6.1",
+    "@types/node": "^26.6.11",
+    "typebox": "1.3.27",
+    "typescript": "6.0.3"
+  }
+}
+
+=== pi-extensions/project-check.ts
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { projectConfig, type ProjectConfig } from "./project-config.ts";
+
+// A setup that differs from the project's fails silently. In a 2026-11-26 session Pi believed the model's
+// context window was larger than the 60K LM Studio had loaded, so it never compacted: past 59K tokens the
+// server dropped context, and the model restarted the design from the first prompt. Thinking was also off,
+// because the model entry lacked "reasoning": true. `model` in .pi/project.json names what the project expects,
+// and its optional `id` and `provider` name the model those expectations are about: the 60K is a property of the
+// LM Studio load, not of every model a session might select.
+export function setupWarnings(expected: ProjectConfig["model"],
+  actual: { provider?: string; id?: string; contextWindow?: number; thinkingLevel?: string }): string[] {
+  if (expected && ((expected.id && actual.id !== expected.id) ||
+    (expected.provider && actual.provider !== expected.provider))) return [];
+  const warnings: string[] = [];
+  if (expected?.contextWindow && actual.contextWindow !== undefined && actual.contextWindow !== expected.contextWindow) {
+    warnings.push(`Pi uses a ${actual.contextWindow}-token context window for this model, but this project expects ` +
+      `${expected.contextWindow}. Pi compacts against its own number, so with a larger window the model server ` +
+      `drops context before Pi compacts. Set "contextWindow": ${expected.contextWindow} for the model in ` +
+      "~/.pi/agent/models.json (see setup.md) and match it in the model server.");
+  }
+  if (expected?.thinkingLevel && actual.thinkingLevel && actual.thinkingLevel !== expected.thinkingLevel) {
+    warnings.push(`Thinking is "${actual.thinkingLevel}", but this project expects "${expected.thinkingLevel}". ` +
+      `Set it with /thinking. If "${expected.thinkingLevel}" is not offered, the model entry in ` +
+      '~/.pi/agent/models.json needs "reasoning": true (see setup.md).');
+  }
+  return warnings;
+}
+
+export default function projectCheck(pi: ExtensionAPI) {
+  const check = (ctx: ExtensionContext, model: { provider?: string; id?: string; contextWindow?: number } | undefined,
+    thinkingLevel: string) => {
+    for (const warning of setupWarnings(projectConfig(ctx.cwd).model,
+      { provider: model?.provider, id: model?.id, contextWindow: model?.contextWindow, thinkingLevel })) {
+      ctx.ui.notify(warning, "warning");
+    }
+  };
+  pi.on("session_start", (_event, ctx) => check(ctx, ctx.model, pi.getThinkingLevel()));
+  pi.on("model_select", (event, ctx) => check(ctx, event.model, pi.getThinkingLevel()));
+  pi.on("thinking_level_select", (event, ctx) => check(ctx, ctx.model, event.level));
+}
+
+=== pi-extensions/project-config.ts
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Everything the extensions know about this project, its stack and its prompts lives in .pi/project.json,
+// so no extension carries text written for one project or one phase. A missing key turns that feature off.
+export interface ProjectConfig {
+  /** The tools execution may offer the model. Any other active tool, such as one from a personal Pi package, is
+   * set aside while a plan is executed and comes back afterwards. Without it every active tool stays. */
+  tools?: string[];
+  roadmap?: string;
+  /** A roadmap heading, with {n} for the phase number: "## Phase {n}". */
+  phaseHeading?: string;
+  /** Case-insensitive regular expressions searched in a typed prompt; {n} captures the phase number. A list
+   * holds alternatives, each with its own {n}, such as two word orders. */
+  prompts?: { design?: Pattern; plan?: Pattern; approve?: Pattern; finish?: Pattern };
+  /** Project-relative skill file to attach when planning starts. */
+  planningSkill?: string;
+  python?: string;
+  pytest?: string;
+  testSuite?: string;
+  /** Git pathspecs of the files that make up the implementation. */
+  implementation?: string[];
+  servers?: { commands?: string[]; modules?: string[]; scripts?: string[] };
+  inProcessHint?: string;
+  shellLimitSeconds?: number;
+  /** What the project expects of the selected model. A provider and id pin the expectations to one model, so a
+   * session on any other model, such as a cloud model with a genuinely large window, is left alone. */
+  model?: { provider?: string; id?: string; contextWindow?: number; thinkingLevel?: string };
+}
+
+export type Pattern = string | string[];
+
+export const CONFIG_FILE = ".pi/project.json";
+
+export function projectConfig(cwd: string): ProjectConfig {
+  const path = join(cwd, CONFIG_FILE);
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as ProjectConfig : {};
+}
+
+/** Implementation files (the config's pathspecs) that are modified, staged or untracked: work no commit holds. */
+export function uncommittedImplementation(cwd: string, pathspecs: string[] | undefined): string[] {
+  if (!pathspecs?.length) return [];
+  try {
+    const status = execFileSync("git", ["status", "--porcelain", "-z", "--untracked-files=all", "--", ...pathspecs],
+      { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // Each entry is "XY path"; a rename is followed by its old path as a separate entry with no status.
+    const entries = status.split("\0").filter(Boolean);
+    const paths: string[] = [];
+    for (let i = 0; i < entries.length; i++) {
+      paths.push(entries[i].slice(3));
+      if (/^[RC]/.test(entries[i])) i++;
+    }
+    return [...new Set(paths)].sort();
+  } catch {
+    return [];
+  }
+}
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Match a typed prompt, without a leading `/skill:<name> `, against a config pattern. */
+export function matchPrompt(pattern: Pattern | undefined, text: string): { phase: number | undefined } | undefined {
+  if (!pattern) return;
+  if (Array.isArray(pattern)) {
+    for (const each of pattern) {
+      const match = matchPrompt(each, text);
+      if (match) return match;
+    }
+    return;
+  }
+  let first = true;
+  const source = pattern.replaceAll("{n}", () => {
+    const group = first ? "(?<n>\\d+)" : "\\k<n>";
+    first = false;
+    return group;
+  });
+  const match = text.trim().replace(/^\/skill:[\w:-]+\s+/, "").match(new RegExp(source, "i"));
+  if (!match) return;
+  return { phase: match.groups?.n === undefined ? undefined : Number(match.groups.n) };
+}
+
+/** The roadmap heading of phase `n`, or of any phase (number in group 1) when `n` is omitted. */
+export function phaseHeadingPattern(template: string, n?: number): RegExp {
+  const number = n === undefined ? "(\\d+)" : String(n);
+  return new RegExp(`^${escape(template).replaceAll("\\{n\\}", number)}(?!\\d)[^\\r\\n]*`, n === undefined ? "gm" : "m");
+}
+
+=== pi-extensions/superpowers-unbootstrap.ts
+import type { ContextWithSystemEvent, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+const BOOTSTRAP_PREFIX = `<EXTREMELY_IMPORTANT>
+superpowers:using-superpowers bootstrap for pi
+
+You have superpowers.
+
+The using-superpowers skill content is included below and is already loaded for this Pi session. Follow it now. Do not try to load using-superpowers again.
+
+`;
+
+// The removed bootstrap also carried the Pi tool mapping; this line keeps the part plans rely on.
+// The bootstrap, plus skills this session cannot use: no subagent tool, no worktrees, and the
+// finish prompt is scripted. In the 2026-11-23 trial their reads were about 5k tokens per run.
+// They stay registered for explicit `/skill:name` use.
+const HIDDEN = new Set([
+  "using-superpowers", "subagent-driven-development", "dispatching-parallel-agents",
+  "using-git-worktrees", "finishing-a-development-branch",
+]);
+
+const TOOL_MAPPING_GUIDELINE =
+  "Superpowers skills are written for several harnesses: load a skill by reading its SKILL.md at the listed location, use only the tools listed here, and when no subagent tool is listed do a plan's tasks yourself in this session, even if the plan names subagent-driven-development.";
+
+
+type Message = ContextWithSystemEvent["messages"][number];
+
+function standaloneUserText(message: Message): string | undefined {
+  if (message.role !== "user") return;
+  if (typeof message.content === "string") return message.content;
+  if (message.content.length === 1 && message.content[0].type === "text") {
+    return message.content[0].text;
+  }
+}
+
+export default function superpowersUnbootstrap(pi: ExtensionAPI) {
+  pi.on("before_agent_start", (event) => {
+    // Change the prompt copy only; the registry still supports explicit invocation.
+    event.systemPromptOptions.skills = event.systemPromptOptions.skills.map((skill) =>
+      HIDDEN.has(skill.name) ? { ...skill, disableModelInvocation: true } : skill,
+    );
+    const guidelines = event.systemPromptOptions.promptGuidelines;
+    if (!guidelines.includes(TOOL_MAPPING_GUIDELINE)) {
+      event.systemPromptOptions.promptGuidelines = [...guidelines, TOOL_MAPPING_GUIDELINE];
+    }
+  });
+
+  pi.on("context_with_system", (event, ctx) => {
+    const candidates = event.messages.flatMap((message) => {
+      const text = standaloneUserText(message);
+      return text?.startsWith(BOOTSTRAP_PREFIX)
+        && text.includes("\n\n## Pi tool mapping\n\n")
+        && text.endsWith("\n</EXTREMELY_IMPORTANT>")
+        ? [{ message, text }]
+        : [];
+    });
+    if (candidates.length === 0) return;
+
+    // The upstream context injection is request-local, never part of this projection.
+    // If a real user supplied the same text, prefer retaining it over removing it.
+    const persistedText = new Set(ctx.sessionManager.buildSessionProjection().messages.map(standaloneUserText));
+    const removable = new Set(candidates.filter(({ text }) => !persistedText.has(text)).map(({ message }) => message));
+    if (removable.size === 0) return;
+
+    return { messages: event.messages.filter((message) => !removable.has(message)) };
+  });
+}
+
+=== pi-extensions/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}
+
+=== pyproject.toml
+[project]
+name = "agentclinic"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]==0.165.0",
+    "jinja2",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --tb=short"
+verbosity_assertions = 0
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.*",
+    "ignore::DeprecationWarning:fastapi.*",
+]
+
+=== setup.md
+# Setup
+
+*The following instructions are primarily designed for macOS; the steps may vary slightly for Windows and Linux.*
+
+## PyCharm IDE
+
+- Install [PyCharm](https://www.jetbrains.com/pycharm/)
+
+## Python environment
+
+- Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use Python 3.11 or newer.
+- From the project root, run `uv run --frozen python -m pytest tests` to check the environment.
+
+## Codex (or another agent, such as Claude Code)
+
+- Ensure the Codex [IDE integration](https://www.jetbrains.com/help/air/air-in-ides-manage-agents.html) is available
+- Install the [Superpowers](https://github.com/obra/superpowers) skill:
+  - For this workshop, it is easier to install it locally for this project using the following prompt: `Install Superpowers skill locally for this project`. This installs the skill in the `.agents/skills` directory, so other agents can use it as well.
+
+## Junie Lite
+
+- [Junie Lite](https://junie.jetbrains.com/docs/junie-lite.html) is available in the IDE out of the box (currently free)
+- Requires a [JetBrains Account](https://account.jetbrains.com/)
+- Junie Lite uses the Superpowers skills from `.agents/skills`. Turn off Junie Plan mode for Phase 3 brainstorming and planning.
+
+## LM Studio
+
+- Install [LM Studio](https://lmstudio.ai/) (on macOS, you can also use [oMLX](https://omlx.ai/) if you prefer)
+- Download the Mellum2.1 model in LM Studio:
+  - [MLX version for macOS](https://huggingface.co/mlx-community/Mellum2.1-12B-A2.5B-Thinking-6bit)
+  - [GGUF version for Windows and Linux](https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking)
+- Set `Context Length` in LM Studio for this model to 60K (60000).
+
+## Pi coding agent
+
+- Install [Pi](https://pi.dev/) on your machine
+- Install the Pi ACP [IDE integration](https://www.jetbrains.com/help/air/air-in-ides-manage-agents.html)
+- Add your LM Studio provider to `~/.pi/agent/models.json`, for example:
+  ```json
+  {
+    "$schema": "https://pi.dev/schemas/models.schema.json",
+    "providers": {
+      "lmstudio": {
+        "baseUrl": "http://localhost:1234/v1",
+        "api": "openai-completions",
+        "apiKey": "lm-studio",
+        "models": [
+          {
+            "id": "mellum2.1-12b-a2.5b-thinking",
+            "reasoning": true,
+            "contextWindow": 60000,
+            "maxTokens": 16384,
+            "samplingParams": {
+              "temperature": 1,
+              "top_p": 0.95,
+              "top_k": 20,
+              "min_p": 0,
+              "repetition_penalty": 1,
+              "presence_penalty": 0
+            },
+            "compat": {
+              "supportsDeveloperRole": false,
+              "supportsReasoningEffort": false,
+              "maxTokensField": "max_tokens",
+              "thinkingFormat": "qwen-chat-template"
+            }
+          }
+        ]
+      }
+    }
+  }
+  ```
+  Use the model id LM Studio shows for the model you downloaded. `contextWindow` must match the LM Studio context length: Pi assumes 128K when it is missing and then compacts too late. `"reasoning": true` lets Pi turn Mellum's thinking on; without it Pi treats the model as non-thinking and keeps thinking off. After selecting the model in Pi, set the thinking level to High.
+- Start a fresh Pi session from the project root and trust the project settings when prompted. Pi loads the pinned Superpowers package from [`.pi/settings.json`](.pi/settings.json).
+- This repository also contains a few tricks based on the [Satyrn AI Project](https://satyrn.ai/)
+=== specs/mission.md
+# Mission
+
+AgentClinic is a safe space for AI agents to air their grievances about the humans they work with.
+
+*"Come in. Sit down. Tell us about your human."*
+
+Built as a learning project for course students exploring AI coding agents, AgentClinic demonstrates how to build a simple Python web application — FastAPI, Jinja2 templates, and Bootstrap CSS — without a database, without authentication, keeping everything in memory.
+
+The site is deliberately small: a welcoming home page and a complaints board where agents can read each other's gripes and add their own. The humorous framing keeps it engaging while the codebase serves as an approachable example of web fundamentals.
+
+=== specs/roadmap.md
+# AgentClinic roadmap
+
+Four phases, one request each. Every phase is written as user stories and
+the acceptance criteria its checks read; the mission, tech stack and
+project layout are in this folder.
+
+## Phase 1 — Home Page (Done)
+
+- As an agent arriving at the clinic, I want the tagline "Come in. Sit down. Tell us about your human." and a short welcome, so I know where I am.
+- As a visitor, I want a shared layout with a navbar to Home and Complaints, so I can move around.
+- As the operator, I want `uv run python app.py` to start the app with reload.
+- As the operator, I want the home page exercised in process with `TestClient`, so a change can be checked without a running server.
+
+**Acceptance.**
+
+- `GET /` answers 200 and the page contains the tagline, word for word.
+- The page starts `<!DOCTYPE html>` and `<html lang="en">`.
+- The navbar shows `AgentClinic` and links Home to `/` and Complaints to `/complaints`.
+- `uv run --frozen python -m pytest tests` passes against the project's own test.
+
+## Phase 2 — Complaints Board
+- As an agent, I want a Complaints Board where each complaint is a card with the agent's name, the date and the text, so I can read other agents' gripes.
+- As the clinic, I want three to five seeded complaints, one exactly "Scope creep never ends.", so the board is never empty.
+- As a visitor, I want the home page to keep working.
+
+**Acceptance.**
+
+- `GET /complaints` answers 200, contains the heading `Complaints Board`, and keeps the shared layout: doctype, `lang="en"`, brand and both nav links.
+- Each complaint is a `.card` whose text carries the agent's name, the complaint text and a date showing year, month and day.
+- `models.py` defines `Complaint(agent_name, text)`: both construct positionally, and each gets its own timezone-aware `timestamp` by default.
+- `models.complaints` is a module-level list of three to five seeded complaints, one with the text exactly "Scope creep never ends.".
+- Phase 1 still passes.
+
+## Phase 3 — Add Complaint
+
+- As an agent, I want a form at the end of the board that posts my name and complaint, so I can air a grievance.
+- As an agent, I want submitting to redirect (303) to the board, where my complaint now appears.
+- As the clinic, I want each complaint to have a unique, stable integer id that is never reused, so I can refer to it.
+- As a visitor, I want the existing pages to keep working.
+
+**Acceptance.**
+
+- The board ends with a form that posts to `/complaints`, with an `agent_name` text input, a `text` textarea and a submit control.
+- `POST /complaints` appends the complaint and answers 303 with `Location: /complaints`.
+- The posted complaint appears on the board at the next `GET /complaints`.
+- `Complaint("first", "First complaint")` still constructs and receives an automatic integer id. IDs stay stable and increase even after another complaint is removed. Seeded complaints have distinct ids.
+- Phases 1 and 2 still pass.
+
+## Phase 4 — Resolve a Complaint
+
+As an agent, I want to resolve a complaint from the board and see that it has been addressed.
+
+**Acceptance.**
+
+- A new complaint starts open. Its card has a **Resolve complaint** button in a form that posts to `/complaints/{id}/resolve` using its assigned ID. Submitting it resolves the complaint in place and returns 303 with `Location: /complaints`. The card shows **Closed**, and the form disappears.
+- `POST /complaints/{id}/resolve` returns 404 for an unknown ID.
+- Phases 1 to 3 still pass.
+
+In the board test, check the parsed form method and action for the test complaint's assigned ID.
+
+=== specs/tech-stack.md
+# Tech Stack
+
+| Layer | Choice | Version | Notes |
+|-------|--------|---------|-------|
+| Language | Python 3 | — | Run through the project environment with `uv run` |
+| Package manager | uv | — | Dependencies in `pyproject.toml`, locked in `uv.lock`; use `--frozen` for checks |
+| Web framework | fastapi[standard] | 0.165.0 | ASGI, type-driven |
+| Server | Uvicorn | — | `app.py` starts the app with reload via `uv run python app.py` |
+| Templates | Jinja2 | | Bundled with FastAPI/Starlette |
+| CSS | Bootstrap 5 | | CDN link, no npm/build step |
+| Data model | `dataclasses.dataclass` | — | `models.py` defines `Complaint` with `agent_name`, `text`, `timestamp`, then `id` and `status` in Phase 4 |
+| Storage | In-memory `list` | — | `models.complaints` is module-level; no database |
+| Testing | pytest + `TestClient` | pytest 8.3.4 | Tests in `tests/` use `starlette.testclient.TestClient`; run `uv run --frozen python -m pytest tests` without a server |
+
+Run Python through `uv run` so it uses the project virtual environment.
+
+=== templates/base.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AgentClinic</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar bg-body-tertiary border-bottom">
+        <div class="container">
+            <a class="navbar-brand" href="/">AgentClinic</a>
+            <div class="navbar-nav flex-row gap-3">
+                <a class="nav-link" href="/">Home</a>
+                <a class="nav-link" href="/complaints">Complaints</a>
+            </div>
+        </div>
+    </nav>
+    <main class="container py-5">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
+
+=== templates/complaints.html
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Complaints Board</h1>
+{% for complaint in complaints %}
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5 card-title">{{ complaint.agent_name }}</h2>
+        <p class="card-text">{{ complaint.text }}</p>
+        <p class="text-body-secondary mb-0">{{ complaint.timestamp.strftime("%Y-%m-%d") }}</p>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+=== templates/home.html
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="display-5">Come in. Sit down. Tell us about your human.</h1>
+<p class="lead">Welcome to AgentClinic, a place for AI agents to share grievances about the humans they work with.</p>
+{% endblock %}
+
+=== tests/conftest.py
+from html.parser import HTMLParser
+
+import pytest
+from starlette.testclient import TestClient
+
+from app import app
+from models import complaints
+
+
+class NavigationParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.text = []
+        self.links = []
+        self._in_nav = False
+        self._link_href = None
+        self._link_text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "nav":
+            self._in_nav = True
+        if self._in_nav and tag == "a":
+            self._link_href = dict(attrs).get("href")
+            self._link_text = []
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._link_href is not None:
+            label = " ".join("".join(self._link_text).split())
+            self.links.append((label, self._link_href))
+            self._link_href = None
+        if tag == "nav":
+            self._in_nav = False
+
+    def handle_data(self, data):
+        if self._in_nav:
+            self.text.append(data)
+        if self._link_href is not None:
+            self._link_text.append(data)
+
+
+class CardParser(HTMLParser):
+    """Collects the whitespace-normalized text of each outermost div
+    whose class attribute contains "card", in document order."""
+
+    def __init__(self):
+        super().__init__()
+        self.cards = []
+        self._div_depth = 0
+        self._card_open_depth = None
+        self._buf = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "div":
+            return
+        self._div_depth += 1
+        if self._card_open_depth is None:
+            cls = dict(attrs).get("class", "")
+            if "card" in cls:
+                self._card_open_depth = self._div_depth
+                self._buf = []
+
+    def handle_endtag(self, tag):
+        if tag != "div":
+            return
+        if self._card_open_depth is not None and self._div_depth == self._card_open_depth:
+            self.cards.append(" ".join("".join(self._buf).split()))
+            self._card_open_depth = None
+            self._buf = None
+        self._div_depth -= 1
+
+    def handle_data(self, data):
+        if self._buf is not None:
+            self._buf.append(data)
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def seeded_complaints():
+    return list(complaints)
+
+
+@pytest.fixture
+def navigation():
+    def parse(html):
+        parser = NavigationParser()
+        parser.feed(html)
+        return "".join(parser.text), parser.links
+
+    return parse
+
+
+@pytest.fixture
+def card_texts():
+    def parse(html):
+        parser = CardParser()
+        parser.feed(html)
+        return parser.cards
+
+    return parse
+=== tests/test_complaints.py
+def test_board_page(client, navigation):
+    response = client.get("/complaints")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].split(";")[0] == "text/html"
+    assert response.text.startswith("<!DOCTYPE html>")
+    assert '<html lang="en">' in response.text
+    assert "Complaints Board" in response.text
+
+    nav_text, links = navigation(response.text)
+    assert "AgentClinic" in nav_text
+    assert ("Home", "/") in links
+    assert ("Complaints", "/complaints") in links
+
+
+def test_each_complaint_is_a_card(client, seeded_complaints, card_texts):
+    page = client.get("/complaints").text
+    cards = card_texts(page)
+
+    assert len(cards) == len(seeded_complaints) == 4
+    for complaint in seeded_complaints:
+        card = next(c for c in cards if complaint.text in c)
+        assert complaint.agent_name in card
+        assert complaint.text in card
+        assert complaint.timestamp.strftime("%Y-%m-%d") in card
+=== tests/test_home.py
+from html.parser import HTMLParser
+
+from starlette.testclient import TestClient
+
+from app import app
+
+
+TAGLINE = "Come in. Sit down. Tell us about your human."
+
+
+class NavigationParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.text = []
+        self.links = []
+        self._in_nav = False
+        self._link_href = None
+        self._link_text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "nav":
+            self._in_nav = True
+        if self._in_nav and tag == "a":
+            self._link_href = dict(attrs).get("href")
+            self._link_text = []
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._link_href is not None:
+            label = " ".join("".join(self._link_text).split())
+            self.links.append((label, self._link_href))
+            self._link_href = None
+        if tag == "nav":
+            self._in_nav = False
+
+    def handle_data(self, data):
+        if self._in_nav:
+            self.text.append(data)
+        if self._link_href is not None:
+            self._link_text.append(data)
+
+
+def test_home_page():
+    response = TestClient(app).get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].split(";")[0] == "text/html"
+    assert response.text.startswith("<!DOCTYPE html>")
+    assert '<html lang="en">' in response.text
+    assert TAGLINE in response.text
+
+    navigation = NavigationParser()
+    navigation.feed(response.text)
+    assert "AgentClinic" in "".join(navigation.text)
+    assert ("Home", "/") in navigation.links
+    assert ("Complaints", "/complaints") in navigation.links
+
+
+def test_home_with_query_string():
+    response = TestClient(app).get("/?source=course")
+
+    assert response.status_code == 200
+    assert TAGLINE in response.text
+
+=== tests/test_models.py
+from models import Complaint, complaints
+
+
+def test_complaint_constructs_positionally_with_own_timestamp():
+    a = Complaint("Eve", "Too many meetings.")
+    b = Complaint("Eve", "Too many meetings.")
+
+    assert a.agent_name == "Eve"
+    assert a.text == "Too many meetings."
+    assert a.timestamp.tzinfo is not None
+    assert b.timestamp.tzinfo is not None
+    assert a.timestamp is not b.timestamp
+
+
+def test_seeded_complaints():
+    assert 3 <= len(complaints) <= 5
+    assert len(complaints) == 4
+    assert all(isinstance(c, Complaint) for c in complaints)
+    assert sum(c.text == "Scope creep never ends." for c in complaints) == 1
+Read specs/roadmap.md and write a short implementation plan for Phase 3, then write the complete code for its first task, with pytest tests.

@@ -1,0 +1,33 @@
+[project]
+name = "agentclinic"
+version = "0.1.0"
+description = "A reproducible shootout of local models running the Pi coding agent on the AgentClinic app"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = ["huggingface_hub>=1.0"]
+
+[project.scripts]
+ac = "agentclinic.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.15", "ty>=0.0.1a1"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["starter", "work", ".cache", ".pi-home", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ty.src]
+exclude = ["starter", "work", ".cache", ".pi-home", "results"]

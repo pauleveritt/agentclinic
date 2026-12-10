@@ -1,0 +1,1 @@
+Write a Python function that parses ISO 8601 durations such as P3DT4H5M into a datetime.timedelta, rejecting malformed input with a clear error. Include pytest tests covering normal values, edge cases and errors.

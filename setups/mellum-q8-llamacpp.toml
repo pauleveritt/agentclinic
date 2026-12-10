@@ -1,0 +1,41 @@
+title = "Mellum 2.1 12B-A2.5B Thinking (Q8_0) on llama.cpp"
+arms = ["ext"]            # shootout policy: Mellum runs with the workshop extensions only
+memory_gb = 24
+
+[server]
+engine = "llama-cpp"
+port = 9931
+args = [
+  "--host", "127.0.0.1", "--port", "{port}", "--alias", "{model_id}",
+  "-m", "{file:model}", "-md", "{file:draft}",
+  "-ngl", "all", "--jinja", "-c", "131072", "--parallel", "1",
+  "--spec-type", "draft-mtp", "--spec-draft-n-max", "1",
+  "--temp", "0.6", "--top-p", "0.95", "--top-k", "20", "--min-p", "0",
+]
+
+[files.model]
+repo = "JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF"
+revision = "4159d684ffdb09ba89dc2a58feb3e75c54eef036"
+path = "Mellum2.1-12B-A2.5B-Thinking-Q8_0.gguf"
+size_gb = 12.9
+
+[files.draft]
+repo = "JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF"
+revision = "4159d684ffdb09ba89dc2a58feb3e75c54eef036"
+path = "mtp-Mellum2.1-12B-A2.5B-Thinking-BF16.gguf"
+size_gb = 1.8
+
+[pi]
+provider = "local-llama"
+model_id = "mellum2.1-12b-a2.5b-thinking-q8"
+thinking = "medium"
+context_window = 131072
+
+[pi.model]
+name = "Mellum 2.1 Thinking Q8_0 (llama.cpp)"
+reasoning = true
+input = ["text"]
+maxTokens = 16384
+# "" means null (TOML has no null): Pi hides that level.
+thinkingLevelMap = { off = "off", minimal = "", low = "", medium = "medium", high = "", xhigh = "" }
+compat = { supportsStore = false, supportsReasoningEffort = false, supportsUsageInStreaming = true, supportsStrictMode = false, maxTokensField = "max_tokens", thinkingFormat = "qwen-chat-template" }

@@ -1,0 +1,140 @@
+"""The run orchestration without a model: a fake Pi, and phase checks stubbed in."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from agentclinic import batch, bench, check, prompts, run, table
+from agentclinic.config import load_setup
+from agentclinic.driver import StageResult
+
+
+class FakePi:
+    """Answers each prompt from a script of replies; '' leaves the reply empty (a Continue. case)."""
+
+    def __init__(self, replies: list[str]) -> None:
+        self.replies = replies
+        self.sent: list[str] = []
+        self.t = 1000.0
+
+    def prompt(self, text: str, out, timeout=None) -> StageResult:
+        self.sent.append(text)
+        reply = self.replies.pop(0) if self.replies else "ok"
+        self.t += 10
+        return StageResult(prompt=text, start=self.t - 10, end=self.t, turns=1, last_reply=reply)
+
+
+@pytest.fixture
+def stub_checks(monkeypatch):
+    results: dict[int, bool] = {}
+
+    def fake_check(work: Path, phase: int, new_docs, start_commit=None) -> check.PhaseCheck:
+        ok = results.get(phase, True)
+        return check.PhaseCheck(phase=phase, pytest_passed=ok, roadmap_done=ok)
+
+    monkeypatch.setattr(check, "check_phase", fake_check)
+    monkeypatch.setattr(run, "kill_leftovers", lambda work: [])
+    return results
+
+
+def _run(pi: FakePi, tmp_path: Path, phases: list[int], followups: bool = True):
+    return run.run_phases(pi, tmp_path, prompts.load("skill"), phases, tmp_path, "abc", followups, 60)
+
+
+def test_phase_2_mode_sends_the_four_stage_prompts(tmp_path, stub_checks):
+    pi = FakePi(["Design saved.", "Plan saved.", "Done.", "Finished."])
+    stages, checks = _run(pi, tmp_path, [2])
+    assert [s["stage"] for s in stages] == list(prompts.STAGES)
+    assert all("2" in p for p in pi.sent[:2])
+    assert [c["phase"] for c in checks] == [2]
+
+
+def test_phases_2_to_4_continue_in_one_session(tmp_path, stub_checks):
+    pi = FakePi([])
+    stages, checks = _run(pi, tmp_path, [2, 3, 4])
+    assert [(s["phase"], s["stage"]) for s in stages][::4] == [(2, "design"), (3, "design"), (4, "design")]
+    assert [c["done"] for c in checks] == [True, True, True]
+
+
+def test_chain_stops_after_a_phase_that_is_not_done(tmp_path, stub_checks):
+    stub_checks[3] = False
+    pi = FakePi([])
+    stages, checks = _run(pi, tmp_path, [2, 3, 4])
+    assert {s["phase"] for s in stages} == {2, 3}
+    assert [c["done"] for c in checks] == [True, False]
+
+
+def test_empty_reply_gets_continue_up_to_three_times(tmp_path, stub_checks):
+    pi = FakePi(["Design saved.", "", "", "", ""])
+    stages, _ = _run(pi, tmp_path, [2])
+    plan = stages[1]
+    assert plan["prompts"][1:] == ["Continue."] * run.CONTINUES
+
+
+def test_design_questions_get_the_skip_reply_once(tmp_path, stub_checks):
+    pi = FakePi(["Which database should we use?", "Design saved."])
+    stages, _ = _run(pi, tmp_path, [2])
+    assert stages[0]["prompts"][1].startswith("Skip the questions; the Phase 2 acceptance")
+
+
+def test_no_followups_mode(tmp_path, stub_checks):
+    pi = FakePi(["Which database?", ""])
+    stages, _ = _run(pi, tmp_path, [2], followups=False)
+    assert [len(s["prompts"]) for s in stages] == [1, 1, 1, 1]
+
+
+def test_parse_phases():
+    assert run.parse_phases("2") == [2]
+    assert run.parse_phases("2-4") == [2, 3, 4]
+
+
+def test_batch_order_rotates_and_reverses():
+    assert [batch.order(3, r) for r in range(3)] == [[0, 1, 2], [0, 2, 1], [2, 0, 1]]
+    # Over enough rounds every item goes first at least once.
+    assert {batch.order(3, r)[0] for r in range(6)} == {0, 1, 2}
+
+
+def test_bench_variant_removes_and_adds_flags():
+    s = load_setup("qwen4-llamacpp")
+    off = bench.variant_setup(s, "!--spec-type !--spec-draft-n-max")
+    assert "--spec-type" not in off.args and "--spec-draft-n-max" not in off.args
+    assert "draft-mtp" not in off.args
+    more = bench.variant_setup(s, "-ub 1024")
+    assert more.args[-2:] == ("-ub", "1024")
+
+
+def _fake_run(root: Path, setup: str, arm: str, run_id: str, design: float, done: bool, gen: float) -> None:
+    d = root / setup / arm / "p2" / run_id
+    d.mkdir(parents=True)
+    (d / "meta.json").write_text(json.dumps({"setup": setup, "arm": arm, "mode": "p2", "phases": [2]}))
+    stages = [{"phase": 2, "stage": st, "seconds": design if st == "design" else 60} for st in prompts.STAGES]
+    (d / "metrics.json").write_text(
+        json.dumps(
+            {
+                "stages": stages,
+                "phases": {"2": {"timed_seconds": design + 120}},
+                "total": {"generation_tps": gen, "turns": 10, "output_tokens": 5000},
+            }
+        )
+    )
+    (d / "check.json").write_text(json.dumps([{"phase": 2, "done": done}]))
+
+
+def test_table_medians_per_setup_and_arm(tmp_path):
+    _fake_run(tmp_path, "qwen4-llamacpp", "noext", "a", 100, True, 50)
+    _fake_run(tmp_path, "qwen4-llamacpp", "noext", "b", 200, False, 70)
+    _fake_run(tmp_path, "qwen4-llamacpp", "noext", "c", 300, True, 60)
+    _fake_run(tmp_path, "mellum-q8-llamacpp", "ext", "a", 90, True, 110)
+    text = table.table(results=tmp_path)
+    rows = {
+        line.split("|")[1].strip(): [c.strip() for c in line.split("|")[2:-1]]
+        for line in text.splitlines()
+        if line.startswith("| ") and not line.startswith("| |")
+    }
+    # Columns are sorted: mellum first, then qwen4.
+    assert rows["Runs"] == ["1", "3"]
+    assert rows["Design"] == ["1:30", "3:20"]
+    assert rows["Phase done"] == ["1/1", "2/3"]
+    assert rows["Generation (t/s)"] == ["110", "60"]
+    assert rows["Total (finish left out)"] == ["3:30", "5:20"]

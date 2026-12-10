@@ -1,0 +1,41 @@
+title = "Qwen4 35B-A3B (UD-Q8_K_XL) on llama.cpp"
+arms = ["noext"]          # shootout policy: no-extensions arm only (see docs/decisions.md)
+memory_gb = 64            # weights 58 GB; context set to the model's full 1M tokens
+
+[server]
+engine = "llama-cpp"
+port = 9931
+args = [
+  "--host", "127.0.0.1", "--port", "{port}", "--alias", "{model_id}",
+  "-m", "{file:model}",
+  "-ngl", "all", "--jinja", "-c", "0", "--parallel", "1",
+  "--spec-type", "draft-mtp", "--spec-draft-n-max", "1",
+]
+
+[files.model]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
+size_gb = 38
+
+[files.model-part2]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"
+size_gb = 20
+
+[pi]
+provider = "local-llama"
+model_id = "qwen4-35b-a3b-ud-q8-k-xl"
+thinking = "medium"
+context_window = 1048576
+
+[pi.model]   # what Pi's built-in llama.cpp provider generated for this model, plus the runs' overrides
+name = "Qwen4 35B-A3B UD-Q8_K_XL (llama.cpp)"
+reasoning = true
+input = ["text"]
+maxTokens = 16384
+samplingParams = { min_p = 0.0 }
+# "" means null (TOML has no null): Pi hides that level.
+thinkingLevelMap = { off = "off", minimal = "", low = "", medium = "medium", high = "", xhigh = "" }
+compat = { supportsStore = false, supportsReasoningEffort = false, supportsUsageInStreaming = true, supportsStrictMode = false, maxTokensField = "max_tokens", thinkingFormat = "qwen-chat-template" }

@@ -1,0 +1,60 @@
+1209 13:14:46 ds4-server: chat ctx=0..7105:7105 TOOLS prefill chunk 7105/7105 (100.0%) chunk=0.00 t/s avg=2066.62 t/s 3.438s
+1209 13:14:46 ds4-server: chat ctx=7105..7155:50 gen=50 TOOLS decoding chunk=68.22 t/s avg=68.22 t/s 0.733s
+1209 13:14:47 ds4-server: chat ctx=7155..7205:50 gen=100 TOOLS DSML_START decoding chunk=69.96 t/s avg=69.08 t/s 1.448s
+1209 13:14:47 ds4-server: chat ctx=7205..7219:14 gen=114 TOOLS DSML_START DSML_END decoding chunk=69.97 t/s avg=69.19 t/s 1.648s
+1209 13:14:47 ds4-server: chat ctx=0..7105:7105 gen=114 TOOLS DSML_START DSML_END finish=tool_calls 5.086s
+1209 13:14:49 ds4-server: chat ctx=7219..10886:3667 TOOLS prefill chunk 3667/3667 (100.0%) chunk=0.00 t/s avg=1995.13 t/s 1.838s
+1209 13:14:50 ds4-server: chat ctx=10886..10936:50 gen=50 TOOLS DSML_START decoding chunk=68.74 t/s avg=68.74 t/s 0.727s
+1209 13:14:50 ds4-server: chat ctx=10936..10972:36 gen=86 TOOLS DSML_START DSML_END decoding chunk=69.70 t/s avg=69.14 t/s 1.244s
+1209 13:14:50 ds4-server: chat ctx=7219..10886:3667 gen=86 TOOLS DSML_START DSML_END finish=tool_calls 3.082s
+1209 13:14:51 ds4-server: chat ctx=10972..11909:937 TOOLS prefill chunk 937/937 (100.0%) chunk=0.00 t/s avg=1709.51 t/s 0.548s
+1209 13:14:52 ds4-server: chat ctx=11909..11959:50 gen=50 TOOLS DSML_START decoding chunk=69.62 t/s avg=69.62 t/s 0.718s
+1209 13:14:52 ds4-server: chat ctx=11959..12009:50 gen=100 TOOLS DSML_START decoding chunk=69.76 t/s avg=69.69 t/s 1.435s
+1209 13:14:53 ds4-server: chat ctx=12009..12059:50 gen=150 TOOLS DSML_START decoding chunk=67.99 t/s avg=69.11 t/s 2.170s
+1209 13:14:53 ds4-server: chat ctx=12059..12063:4 gen=154 TOOLS DSML_START DSML_END decoding chunk=62.09 t/s avg=68.91 t/s 2.235s
+1209 13:14:53 ds4-server: chat ctx=10972..11909:937 gen=154 TOOLS DSML_START DSML_END finish=tool_calls 2.784s
+1209 13:14:54 ds4-server: chat ctx=12063..12387:324 TOOLS prefill chunk 324/324 (100.0%) chunk=0.00 t/s avg=1321.18 t/s 0.245s
+1209 13:14:54 ds4-server: chat ctx=12387..12437:50 gen=50 TOOLS DSML_START decoding chunk=68.54 t/s avg=68.54 t/s 0.730s
+1209 13:14:54 ds4-server: chat ctx=12437..12438:1 gen=51 TOOLS DSML_START DSML_END decoding chunk=70.04 t/s avg=68.57 t/s 0.744s
+1209 13:14:54 ds4-server: chat ctx=12063..12387:324 gen=51 TOOLS DSML_START DSML_END finish=tool_calls 0.990s
+1209 13:14:55 ds4-server: chat ctx=12438..12755:317 TOOLS prefill chunk 317/317 (100.0%) chunk=0.00 t/s avg=1395.18 t/s 0.227s
+1209 13:14:55 ds4-server: chat ctx=12755..12802:47 gen=47 TOOLS DSML_START DSML_END decoding chunk=69.68 t/s avg=69.68 t/s 0.675s
+1209 13:14:55 ds4-server: chat ctx=12438..12755:317 gen=47 TOOLS DSML_START DSML_END finish=tool_calls 0.902s
+1209 13:14:55 ds4-server: chat ctx=12802..12922:120 TOOLS prefill chunk 120/120 (100.0%) chunk=0.00 t/s avg=969.49 t/s 0.124s
+1209 13:14:56 ds4-server: chat ctx=12922..12970:48 gen=48 TOOLS DSML_START DSML_END decoding chunk=69.64 t/s avg=69.64 t/s 0.689s
+1209 13:14:56 ds4-server: chat ctx=12802..12922:120 gen=48 TOOLS DSML_START DSML_END finish=tool_calls 0.813s
+1209 13:14:56 ds4-server: chat ctx=12970..13214:244 TOOLS prefill chunk 244/244 (100.0%) chunk=0.00 t/s avg=1202.16 t/s 0.203s
+1209 13:14:57 ds4-server: chat ctx=13214..13262:48 gen=48 TOOLS DSML_START DSML_END decoding chunk=70.06 t/s avg=70.06 t/s 0.685s
+1209 13:14:57 ds4-server: chat ctx=12970..13214:244 gen=48 TOOLS DSML_START DSML_END finish=tool_calls 0.888s
+1209 13:14:57 ds4-server: chat ctx=13262..13348:86 TOOLS prefill chunk 86/86 (100.0%) chunk=0.00 t/s avg=808.14 t/s 0.106s
+1209 13:14:58 ds4-server: chat ctx=13348..13397:49 gen=49 TOOLS DSML_START DSML_END decoding chunk=69.45 t/s avg=69.45 t/s 0.706s
+1209 13:14:58 ds4-server: chat ctx=13262..13348:86 gen=49 TOOLS DSML_START DSML_END finish=tool_calls 0.812s
+1209 13:14:58 ds4-server: chat ctx=13397..13868:471 TOOLS prefill chunk 471/471 (100.0%) chunk=0.00 t/s avg=1576.84 t/s 0.299s
+1209 13:14:59 ds4-server: chat ctx=13868..13918:50 gen=50 TOOLS DSML_START decoding chunk=69.64 t/s avg=69.64 t/s 0.718s
+1209 13:14:59 ds4-server: chat ctx=13918..13958:40 gen=90 TOOLS DSML_START DSML_END decoding chunk=69.74 t/s avg=69.69 t/s 1.292s
+1209 13:14:59 ds4-server: chat ctx=13397..13868:471 gen=90 TOOLS DSML_START DSML_END finish=tool_calls 1.591s
+1209 13:15:00 ds4-server: chat ctx=13958..14912:954 TOOLS prefill chunk 954/954 (100.0%) chunk=0.00 t/s avg=1728.39 t/s 0.552s
+1209 13:15:01 ds4-server: chat ctx=14912..14962:50 gen=50 TOOLS THINKING decoding chunk=69.65 t/s avg=69.65 t/s 0.718s
+1209 13:15:01 ds4-server: chat ctx=14962..15012:50 gen=100 TOOLS THINKING decoding chunk=69.33 t/s avg=69.49 t/s 1.439s
+1209 13:15:02 ds4-server: chat ctx=15012..15062:50 gen=150 TOOLS THINKING decoding chunk=69.36 t/s avg=69.45 t/s 2.160s
+1209 13:15:03 ds4-server: chat ctx=15062..15112:50 gen=200 TOOLS THINKING decoding chunk=69.36 t/s avg=69.43 t/s 2.881s
+1209 13:15:03 ds4-server: chat ctx=15112..15162:50 gen=250 TOOLS THINKING decoding chunk=69.18 t/s avg=69.38 t/s 3.603s
+1209 13:15:04 ds4-server: chat ctx=15162..15212:50 gen=300 TOOLS THINKING decoding chunk=68.67 t/s avg=69.26 t/s 4.332s
+1209 13:15:05 ds4-server: chat ctx=15212..15262:50 gen=350 TOOLS THINKING decoding chunk=68.82 t/s avg=69.20 t/s 5.058s
+1209 13:15:06 ds4-server: chat ctx=15262..15312:50 gen=400 TOOLS THINKING decoding chunk=69.57 t/s avg=69.24 t/s 5.777s
+1209 13:15:06 ds4-server: chat ctx=15312..15362:50 gen=450 TOOLS THINKING decoding chunk=69.01 t/s avg=69.22 t/s 6.501s
+1209 13:15:07 ds4-server: chat ctx=15362..15412:50 gen=500 TOOLS THINKING decoding chunk=68.74 t/s avg=69.17 t/s 7.229s
+1209 13:15:08 ds4-server: chat ctx=15412..15462:50 gen=550 TOOLS THINKING decoding chunk=69.35 t/s avg=69.19 t/s 7.950s
+1209 13:15:09 ds4-server: chat ctx=15462..15512:50 gen=600 TOOLS THINKING decoding chunk=69.22 t/s avg=69.19 t/s 8.672s
+1209 13:15:09 ds4-server: chat ctx=15512..15562:50 gen=650 TOOLS THINKING decoding chunk=67.55 t/s avg=69.06 t/s 9.412s
+1209 13:15:10 ds4-server: chat ctx=15562..15612:50 gen=700 TOOLS THINKING decoding chunk=67.63 t/s avg=68.96 t/s 10.151s
+1209 13:15:11 ds4-server: chat ctx=15612..15662:50 gen=750 TOOLS THINKING decoding chunk=68.28 t/s avg=68.91 t/s 10.884s
+1209 13:15:11 ds4-server: chat ctx=15662..15712:50 gen=800 TOOLS THINKING decoding chunk=69.72 t/s avg=68.96 t/s 11.601s
+1209 13:15:12 ds4-server: chat ctx=15712..15762:50 gen=850 TOOLS THINKING decoding chunk=69.59 t/s avg=69.00 t/s 12.319s
+1209 13:15:13 ds4-server: chat ctx=15762..15812:50 gen=900 TOOLS THINKING decoding chunk=69.64 t/s avg=69.03 t/s 13.037s
+1209 13:15:14 ds4-server: chat ctx=15812..15862:50 gen=950 TOOLS THINKING decoding chunk=69.69 t/s avg=69.07 t/s 13.755s
+1209 13:15:14 ds4-server: chat ctx=15862..15912:50 gen=1000 TOOLS THINKING decoding chunk=69.63 t/s avg=69.09 t/s 14.473s
+1209 13:15:15 ds4-server: chat ctx=15912..15962:50 gen=1050 TOOLS THINKING decoding chunk=69.74 t/s avg=69.12 t/s 15.190s
+1209 13:15:16 ds4-server: chat ctx=15962..16012:50 gen=1100 TOOLS THINKING decoding chunk=69.28 t/s avg=69.13 t/s 15.912s
+1209 13:15:17 ds4-server: chat ctx=16012..16062:50 gen=1150 TOOLS THINKING decoding chunk=69.86 t/s avg=69.16 t/s 16.627s
+1209 13:15:17 ds4-server: chat ctx=16062..16112:50 gen=1200 TOOLS THINKING decoding chunk=69.74 t/s avg=69.19 t/s 17.344s

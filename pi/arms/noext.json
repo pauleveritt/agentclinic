@@ -1,0 +1,18 @@
+{
+  "extensions": [
+    "-builtin:mcp",
+    "-builtin:codemode",
+    "-builtin:tool-search"
+  ],
+  "defaultTools": [
+    "+find",
+    "+grep"
+  ],
+  "compaction": {
+    "keepRecentTokens": 8000
+  },
+  "packages": [
+    "git:github.com/obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7"
+  ],
+  "httpIdleTimeoutMs": 900000
+}

@@ -1,0 +1,28 @@
+title = "Qwen4 35B-A3B (Q4_K routed experts) on ds4, streaming experts from SSD (~11 GiB resident)"
+arms = ["noext"]
+memory_gb = 12            # what ds4 plans to keep resident; the rest streams from SSD
+
+[server]
+engine = "ds4"
+port = 8000
+cwd = "{engine_dir}"      # ds4 resolves gguf/ paths from its checkout
+args = ["-m", "gguf/Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf", "--mtp", "--ctx", "81920", "--ssd-streaming", "--prefill-chunk", "1024", "--ssd-streaming-cache-experts", "350", "--simulate-used-memory", "90GB", "--port", "{port}"]
+
+[files.model]
+ds4_target = "qwen4-35b-q4k"   # fetched by ds4's own ./download_model.sh, which checks its SHA-256
+path = "gguf/Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf"
+size_gb = 66.3
+
+[pi]
+provider = "ds4"
+model_id = "qwen4-35b-a3b"
+thinking = "medium"       # ds4 ignores reasoning_effort for Qwen4 (see docs/decisions.md)
+context_window = 81920
+
+[pi.model]
+name = "Qwen4 35B-A3B (ds4)"
+reasoning = true
+input = ["text"]
+maxTokens = 16384
+thinkingLevelMap = { off = "", minimal = "low", low = "low", medium = "medium", high = "high", xhigh = "xhigh" }
+compat = { supportsStore = false, supportsDeveloperRole = false, supportsReasoningEffort = true, supportsUsageInStreaming = true, maxTokensField = "max_tokens", supportsStrictMode = false, thinkingFormat = "deepseek", requiresReasoningContentOnAssistantMessages = true }

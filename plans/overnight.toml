@@ -1,0 +1,19 @@
+# An overnight batch: each round runs every entry once, in a rotating order, with a cool-down between runs.
+# Run with: ac batch plans/overnight.toml   (add --dry-run to print the order first)
+rounds = 3
+gap_seconds = 300
+
+[[runs]]
+setup = "qwen4-llamacpp"
+arm = "noext"
+phases = "2"
+
+[[runs]]
+setup = "mellum-q8-llamacpp"
+arm = "ext"
+phases = "2"
+
+[[runs]]
+setup = "bonsai-prism"
+arm = "noext"
+phases = "2"

@@ -1,0 +1,47 @@
+title = "Ternary Bonsai 2.5 27B (PQ2_0 + MTP head) on the PrismML llama.cpp fork"
+arms = ["noext"]
+memory_gb = 24            # 7 GB weights + 262K context (about 16 GiB of KV cache)
+
+[server]
+engine = "prism"
+port = 8080
+# The command Bonsai-demo's .pi/start-bonsai-server.sh produced, minus its web UI config file.
+args = [
+  "-m", "{file:model}", "--host", "127.0.0.1", "--port", "{port}", "-ngl", "99", "-fa", "on", "-c", "262144",
+  "--temp", "1.0", "--top-p", "0.95", "--top-k", "20", "--min-p", "0", "--jinja",
+  "--mmproj", "{file:mmproj}",
+  "--spec-type", "draft-mtp", "--spec-draft-n-max", "1", "--spec-draft-p-min", "0.6",
+  "--reasoning-format", "deepseek", "--reasoning-budget", "16384", "--parallel", "1",
+  "--alias", "{model_id}", "--chat-template-kwargs", '{"reasoning_effort":"medium"}',
+]
+
+[files.model]
+repo = "prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+revision = "28a7093cc25bc151cc2b284c5570f12ce343fdcf"
+path = "Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf"
+size_gb = 7.0
+
+[files.mmproj]
+repo = "prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+revision = "28a7093cc25bc151cc2b284c5570f12ce343fdcf"
+path = "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf"
+size_gb = 0.6
+
+[pi]
+provider = "bonsai"
+model_id = "bonsai25-27b"
+thinking = "medium"
+context_window = 262144
+
+[pi.model]   # from Bonsai-demo's .pi/extensions/bonsai.ts
+name = "Ternary Bonsai 2.5 27B (PQ2_0)"
+reasoning = true
+input = ["text", "image"]
+maxTokens = 32768
+thinkingLevelMap = { minimal = "", low = "low", medium = "medium", high = "", xhigh = "xhigh" }
+samplingParams = { temperature = 1.0, top_p = 0.95, top_k = 20, min_p = 0 }
+compat = { supportsDeveloperRole = false, supportsStore = false, supportsReasoningEffort = false, maxTokensField = "max_tokens", thinkingFormat = "chat-template", chatTemplateKwargs = { enable_thinking = { "$var" = "thinking.enabled" }, reasoning_effort = { "$var" = "thinking.effort", omitWhenOff = true }, preserve_thinking = true } }
+
+[pi.settings.compaction.modelOverrides."bonsai/bonsai25-27b"]   # merged into the run's .pi/settings.json
+reserveTokens = 40960
+keepRecentTokens = 32768

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.cache/
+.pi-home/
+work/
+*.egg-info/
+.DS_Store
